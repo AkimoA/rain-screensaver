@@ -3,7 +3,9 @@
 //  rain
 //
 //  Frame pipeline:
-//   1. scene     – night street (photo or procedural) + procedural bokeh   (½ res, HDR)
+//   0. shapes    – neon tubes / panels / water streaks of River and Tokyo (½ res),
+//                  blurred at three radii (½, ¼, ⅛ res, MPS)
+//   1. scene     – the world behind the glass (Street, River or Tokyo) + bokeh (½ res, HDR)
 //   2. blur      – heavy gaussian of the scene, seen through condensation  (⅙ res, MPS)
 //   3. water     – drops splatted as metaballs: R = height, G = height·radius (½ res)
 //   4. fog       – persistent condensation map: R = fog, G = wetness       (½ res, ping-pong)
@@ -28,6 +30,7 @@ struct RainUniforms {
     var k: SIMD4<Float> // parallax: glass offset (uv), glass zoom, street zoom
     var g: SIMD4<Float> // neon clock region: x, y, width, height (glass units)
     var h: SIMD4<Float> // neon clock brightness (flicker), enabled, -, -
+    var m: SIMD4<Float> // scene: kind (0 Street, 1 River, 2 Tokyo), shape-layer weights: sharp, soft, haze
 }
 
 struct GPUDrop {
@@ -46,6 +49,7 @@ final class RainRenderer {
 
     private static let maxDrops = 4096
     private static let maxLights = 512
+    private static let maxShapes = SceneEmitter.maxShapes
     private static let framesInFlight = 3
 
     private let layer: CAMetalLayer
@@ -53,6 +57,7 @@ final class RainRenderer {
     private let queue: MTLCommandQueue
     private let scenePipeline: MTLRenderPipelineState
     private let bokehPipeline: MTLRenderPipelineState
+    private let shapePipeline: MTLRenderPipelineState
     private let dropPipeline: MTLRenderPipelineState
     private let fogPipeline: MTLRenderPipelineState
     private let compositePipeline: MTLRenderPipelineState
@@ -63,8 +68,10 @@ final class RainRenderer {
     private let scaler: MPSImageBilinearScale
     private let dropBuffers: [MTLBuffer]
     private let bokehBuffers: [MTLBuffer]
+    private let shapeBuffers: [MTLBuffer]
     private let simulation: DropSimulation
-    private let bokeh: BokehField
+    private let world: SceneWorld
+    private let scene: RainScene
     private let seed: Float
     private let inFlight = DispatchSemaphore(value: RainRenderer.framesInFlight)
 
@@ -75,6 +82,16 @@ final class RainRenderer {
     private var fogTex: [MTLTexture] = []
     private var fogIndex = 0
     private var gaussian: MPSImageGaussianBlur?
+    // shape layer and its three blurs
+    private var shapesTex: MTLTexture?
+    private var shapesSharp: MTLTexture?
+    private var shapesQuarter: MTLTexture?
+    private var shapesSoft: MTLTexture?
+    private var shapesEighth: MTLTexture?
+    private var shapesHaze: MTLTexture?
+    private var blurSharp: MPSImageGaussianBlur?
+    private var blurSoft: MPSImageGaussianBlur?
+    private var blurHaze: MPSImageGaussianBlur?
     private var textureSize = (width: 0, height: 0)
     private var bufferIndex = 0
     private var time: Float = 0
@@ -91,7 +108,8 @@ final class RainRenderer {
     private static let bokehShift: Float = 0.016    // out-of-focus lights
     private static let glassShift: Float = 0.030    // the pane with its drops (nearest)
 
-    init?(layer: CAMetalLayer, bundle: Bundle, isPreview: Bool) {
+    /// `worldSeed`: shared by all displays of one activation, so they show the same scene.
+    init?(layer: CAMetalLayer, bundle: Bundle, isPreview: Bool, scene: RainScene, worldSeed: UInt64? = nil) {
         guard let device = layer.device ?? MTLCreateSystemDefaultDevice(),
               let queue = device.makeCommandQueue() else { return nil }
         layer.device = device
@@ -104,10 +122,11 @@ final class RainRenderer {
             return nil
         }
 
-        let scene, bokehP, drop, fog, composite: MTLRenderPipelineState
+        let sceneP, bokehP, shapeP, drop, fog, composite: MTLRenderPipelineState
         do {
-            scene = try Self.pipeline(device, library, "fullscreenVertex", "sceneFragment", .rgba16Float, additive: false)
+            sceneP = try Self.pipeline(device, library, "fullscreenVertex", "sceneFragment", .rgba16Float, additive: false)
             bokehP = try Self.pipeline(device, library, "bokehVertex", "bokehFragment", .rgba16Float, additive: true)
+            shapeP = try Self.pipeline(device, library, "shapeVertex", "shapeFragment", .rgba16Float, additive: true)
             drop = try Self.pipeline(device, library, "dropVertex", "dropFragment", .rg16Float, additive: true)
             fog = try Self.pipeline(device, library, "fullscreenVertex", "fogFragment", .rg16Float, additive: false)
             composite = try Self.pipeline(device, library, "fullscreenVertex", "compositeFragment", layer.pixelFormat, additive: false)
@@ -126,25 +145,30 @@ final class RainRenderer {
 
         var dbs: [MTLBuffer] = []
         var bbs: [MTLBuffer] = []
+        var sbs: [MTLBuffer] = []
         for _ in 0..<Self.framesInFlight {
             guard let db = device.makeBuffer(length: MemoryLayout<GPUDrop>.stride * Self.maxDrops, options: .storageModeShared),
-                  let bb = device.makeBuffer(length: MemoryLayout<GPUBokeh>.stride * Self.maxLights, options: .storageModeShared)
+                  let bb = device.makeBuffer(length: MemoryLayout<GPUBokeh>.stride * Self.maxLights, options: .storageModeShared),
+                  let sb = device.makeBuffer(length: MemoryLayout<GPUShape>.stride * Self.maxShapes, options: .storageModeShared)
             else { return nil }
             dbs.append(db)
             bbs.append(bb)
+            sbs.append(sb)
         }
 
-        let loaded = Self.loadPhoto(device: device, bundle: bundle)
+        // own photos replace the procedural street only
+        let seed64 = worldSeed ?? (UInt64(Date().timeIntervalSinceReferenceDate * 1000) | 1)
+        let loaded = scene == .street ? Self.loadPhoto(device: device, bundle: bundle, seed: seed64) : nil
         guard let photoTexture = loaded ?? Self.placeholderTexture(device: device),
               let blankTexture = Self.placeholderTexture(device: device) else { return nil }
 
-        let seed64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000) | 1
 
         self.layer = layer
         self.device = device
         self.queue = queue
-        self.scenePipeline = scene
+        self.scenePipeline = sceneP
         self.bokehPipeline = bokehP
+        self.shapePipeline = shapeP
         self.dropPipeline = drop
         self.fogPipeline = fog
         self.compositePipeline = composite
@@ -157,8 +181,15 @@ final class RainRenderer {
         self.scaler = MPSImageBilinearScale(device: device)
         self.dropBuffers = dbs
         self.bokehBuffers = bbs
-        self.simulation = DropSimulation(seed: seed64, detail: isPreview ? 0.6 : 1.0)
-        self.bokeh = BokehField(seed: seed64 &* 2_654_435_761)
+        self.shapeBuffers = sbs
+        // drops are each display's own; identical drops on two screens would look fake
+        self.simulation = DropSimulation(seed: UInt64.random(in: 1...UInt64.max), detail: isPreview ? 0.6 : 1.0)
+        self.scene = scene
+        switch scene {
+        case .street: self.world = BokehField(seed: seed64 &* 2_654_435_761)
+        case .river:  self.world = RiverWorld(seed: seed64 &* 2_654_435_761)
+        case .tokyo:  self.world = TokyoWorld(seed: seed64 &* 2_654_435_761)
+        }
         self.seed = Float(seed64 % 1000) / 1000.0
         var phaseRNG = RandomGenerator(seed: seed64 &* 0x9E37_79B9)
         self.cameraPhase = SIMD4(phaseRNG.range(0, 6.283), phaseRNG.range(0, 6.283),
@@ -188,28 +219,33 @@ final class RainRenderer {
         time += dt
         let aspect = Float(width) / Float(height)
         simulation.update(dt: dt, aspect: aspect)
-        bokeh.keepClockCornerClear = clockEnabled
-        bokeh.update(dt: dt, aspect: aspect)
+        world.keepClockCornerClear = clockEnabled
+        world.update(dt: dt, aspect: aspect)
 
         let dropBuffer = dropBuffers[bufferIndex]
         let bokehBuffer = bokehBuffers[bufferIndex]
+        let shapeBuffer = shapeBuffers[bufferIndex]
         let dropCount = simulation.write(
             into: dropBuffer.contents().bindMemory(to: GPUDrop.self, capacity: Self.maxDrops),
             capacity: Self.maxDrops)
-        let lightCount = bokeh.write(
+        let lightCount = world.writeLights(
             into: bokehBuffer.contents().bindMemory(to: GPUBokeh.self, capacity: Self.maxLights),
             capacity: Self.maxLights)
+        let shapeCount = world.writeShapes(
+            into: shapeBuffer.contents().bindMemory(to: GPUShape.self, capacity: Self.maxShapes),
+            capacity: Self.maxShapes)
 
         var u = RainUniforms(
             a: SIMD4(aspect, time, dt, needsFogInit ? 1 : 0),
             b: SIMD4(Float(width), Float(height), Float(waterTex.width), Float(waterTex.height)),
             c: SIMD4(photoAspect, hasPhoto ? 1 : 0, 0.8, 0.11),
             d: SIMD4(16.0, 7.0, 1.0, seed),
-            e: bokeh.sceneParams,
+            e: world.sceneParams,
             f: .zero,
             k: .zero,
             g: .zero,
-            h: .zero)
+            h: .zero,
+            m: scene.shaderParams)
         let cam = cameraPosition()
         let street = -cam * Self.streetShift
         let lights = -cam * Self.bokehShift
@@ -236,6 +272,26 @@ final class RainRenderer {
             clockTextures = clock.textures
         }
 
+        // 0b. Neon tubes, panels and water streaks, then their three blurs
+        var shapeLayers: [MTLTexture] = [blank, blank, blank]
+        if shapeCount > 0, let shapesTex, let shapesSharp, let shapesQuarter, let shapesSoft,
+           let shapesEighth, let shapesHaze, let blurSharp, let blurSoft, let blurHaze {
+            if let enc = beginPass(cb, shapesTex, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)) {
+                enc.setRenderPipelineState(shapePipeline)
+                enc.setVertexBuffer(shapeBuffer, offset: 0, index: 0)
+                enc.setVertexBytes(&u, length: uSize, index: 1)
+                enc.setFragmentBytes(&u, length: uSize, index: 0)
+                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: shapeCount)
+                enc.endEncoding()
+            }
+            blurSharp.encode(commandBuffer: cb, sourceTexture: shapesTex, destinationTexture: shapesSharp)
+            scaler.encode(commandBuffer: cb, sourceTexture: shapesTex, destinationTexture: shapesQuarter)
+            blurSoft.encode(commandBuffer: cb, sourceTexture: shapesQuarter, destinationTexture: shapesSoft)
+            scaler.encode(commandBuffer: cb, sourceTexture: shapesQuarter, destinationTexture: shapesEighth)
+            blurHaze.encode(commandBuffer: cb, sourceTexture: shapesEighth, destinationTexture: shapesHaze)
+            shapeLayers = [shapesSharp, shapesSoft, shapesHaze]
+        }
+
         // 1. Scene behind the glass
         if let enc = beginPass(cb, sceneTex, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)) {
             enc.setRenderPipelineState(scenePipeline)
@@ -244,6 +300,7 @@ final class RainRenderer {
             for i in 0..<4 {
                 enc.setFragmentTexture(i < clockTextures.count ? clockTextures[i] : blank, index: 1 + i)
             }
+            for i in 0..<3 { enc.setFragmentTexture(shapeLayers[i], index: 5 + i) }
             enc.setFragmentSamplerState(sampler, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             if lightCount > 0 {
@@ -345,6 +402,25 @@ final class RainRenderer {
         let g = MPSImageGaussianBlur(device: device, sigma: max(2.0, Float(sh) * 0.03))
         g.edgeMode = .clamp
         gaussian = g
+
+        // shape layer (River, Tokyo): sharp ½, soft ¼, haze ⅛ resolution
+        let qw = max(1, width / 4), qh = max(1, height / 4)
+        let ew = max(1, width / 8), eh = max(1, height / 8)
+        shapesTex = makeTexture(.rgba16Float, hw, hh, [.renderTarget, .shaderRead])
+        shapesSharp = makeTexture(.rgba16Float, hw, hh, [.shaderRead, .shaderWrite])
+        shapesQuarter = makeTexture(.rgba16Float, qw, qh, [.shaderRead, .shaderWrite])
+        shapesSoft = makeTexture(.rgba16Float, qw, qh, [.shaderRead, .shaderWrite])
+        shapesEighth = makeTexture(.rgba16Float, ew, eh, [.shaderRead, .shaderWrite])
+        shapesHaze = makeTexture(.rgba16Float, ew, eh, [.shaderRead, .shaderWrite])
+        func blur(_ sigma: Float) -> MPSImageGaussianBlur {
+            let b = MPSImageGaussianBlur(device: device, sigma: max(0.8, sigma))
+            b.edgeMode = .clamp
+            return b
+        }
+        // radii as fractions of the screen height: 0.35 %, 1.2 %, 6 %
+        blurSharp = blur(Float(hh) * 0.0035)
+        blurSoft = blur(Float(qh) * 0.012)
+        blurHaze = blur(Float(eh) * 0.06)
     }
 
     private func makeTexture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, _ usage: MTLTextureUsage) -> MTLTexture? {
@@ -376,7 +452,7 @@ final class RainRenderer {
 
     /// Picks a random `background*.(heic|jpg|jpeg|png)` from the .saver bundle
     /// (e.g. background.jpg, background-2.jpg, background_oslo.heic…).
-    private static func loadPhoto(device: MTLDevice, bundle: Bundle) -> MTLTexture? {
+    private static func loadPhoto(device: MTLDevice, bundle: Bundle, seed: UInt64) -> MTLTexture? {
         let loader = MTKTextureLoader(device: device)
         let options: [MTKTextureLoader.Option: Any] = [
             .SRGB: true,
@@ -389,7 +465,13 @@ final class RainRenderer {
             candidates += (bundle.urls(forResourcesWithExtension: ext, subdirectory: nil) ?? [])
                 .filter { $0.lastPathComponent.lowercased().hasPrefix("background") }
         }
-        for url in candidates.shuffled() {
+        // the same pick on every display of one activation
+        candidates.sort { $0.lastPathComponent < $1.lastPathComponent }
+        if !candidates.isEmpty {
+            let start = Int(seed % UInt64(candidates.count))
+            candidates = Array(candidates[start...] + candidates[..<start])
+        }
+        for url in candidates {
             do {
                 return try loader.newTexture(URL: url, options: options)
             } catch {

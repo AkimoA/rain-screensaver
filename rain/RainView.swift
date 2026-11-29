@@ -16,6 +16,25 @@ final class RainView: ScreenSaverView {
     /// the old ones, so live instances are tracked to shut stale ones down.
     private static let instances = NSHashTable<RainView>.weakObjects()
 
+    /// One activation spans every display: all screens started within a few seconds
+    /// share the seed, so they show the same randomly built scene.
+    private static var sharedSeed: UInt64 = 0
+    private static var sharedSeedTime: CFTimeInterval = -1_000
+
+    private static func activationSeed() -> UInt64 {
+        let now = CACurrentMediaTime()
+        if now - sharedSeedTime > 4 {
+            sharedSeed = UInt64(Date().timeIntervalSinceReferenceDate * 1000) | 1
+        }
+        sharedSeedTime = now
+        return sharedSeed
+    }
+
+    /// The display this view is on (nil while it is not in a window yet).
+    private var displayID: UInt32? {
+        (window?.screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+
     private let metalLayer = CAMetalLayer()
     private var renderer: RainRenderer?
     private var lastTimestamp: CFTimeInterval = 0
@@ -91,9 +110,11 @@ final class RainView: ScreenSaverView {
 
     override func startAnimation() {
         super.startAnimation()
-        // A fresh full-screen run makes every older full-screen instance stale.
-        if !isPreview {
-            for view in Self.instances.allObjects where view !== self && !view.isPreview {
+        // A fresh run makes an older instance stale only on the same display —
+        // with several displays, each one has its own live instance.
+        if !isPreview, let mine = displayID {
+            for view in Self.instances.allObjects
+            where view !== self && !view.isPreview && view.displayID == mine {
                 view.shutDown()
             }
         }
@@ -123,7 +144,9 @@ final class RainView: ScreenSaverView {
         updateDrawableSize()
         renderer = RainRenderer(layer: metalLayer,
                                 bundle: Bundle(for: RainView.self),
-                                isPreview: isPreview)
+                                isPreview: isPreview,
+                                scene: RainOptions.scene,
+                                worldSeed: isPreview ? nil : Self.activationSeed())
         renderer?.clockEnabled = RainOptions.showClock
     }
 
@@ -141,16 +164,24 @@ final class RainView: ScreenSaverView {
 
     // MARK: - Options
 
-    private var optionsSheet: RainOptionsSheet?
+    private static var optionsSheet: RainOptionsSheet?
 
     override var hasConfigureSheet: Bool { true }
 
     override var configureSheet: NSWindow? {
-        let sheet = RainOptionsSheet { [weak self] on in
-            // the live thumbnail in System Settings reacts immediately
-            self?.renderer?.clockEnabled = on
+        let sheet = Self.optionsSheet ?? RainOptionsSheet()
+        Self.optionsSheet = sheet
+        sheet.refresh()
+        // every live view (the thumbnail in System Settings included) reacts immediately
+        sheet.onClockChange = { on in
+            for view in RainView.instances.allObjects { view.renderer?.clockEnabled = on }
         }
-        optionsSheet = sheet
+        sheet.onSceneChange = { _ in
+            for view in RainView.instances.allObjects where view.renderer != nil {
+                view.renderer = nil          // rebuilt with the new scene on the next frame
+                view.lastTimestamp = 0
+            }
+        }
         return sheet.window
     }
 }
