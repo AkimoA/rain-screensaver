@@ -124,6 +124,7 @@ final class RainView: ScreenSaverView {
         renderer = RainRenderer(layer: metalLayer,
                                 bundle: Bundle(for: RainView.self),
                                 isPreview: isPreview)
+        renderer?.clockEnabled = RainOptions.showClock
     }
 
     /// Stops drawing and releases GPU resources; the view can be restarted later.
@@ -140,6 +141,16 @@ final class RainView: ScreenSaverView {
 
     // MARK: - Options
 
-    override var hasConfigureSheet: Bool { false }
-    override var configureSheet: NSWindow? { nil }
+    private var optionsSheet: RainOptionsSheet?
+
+    override var hasConfigureSheet: Bool { true }
+
+    override var configureSheet: NSWindow? {
+        let sheet = RainOptionsSheet { [weak self] on in
+            // the live thumbnail in System Settings reacts immediately
+            self?.renderer?.clockEnabled = on
+        }
+        optionsSheet = sheet
+        return sheet.window
+    }
 }

@@ -26,6 +26,8 @@ struct RainUniforms {
     var e: SIMD4<Float> // vanishX fraction, horizon, haze warmth, skyline seed
     var f: SIMD4<Float> // parallax: street offset (uv), bokeh offset (glass units)
     var k: SIMD4<Float> // parallax: glass offset (uv), glass zoom, street zoom
+    var g: SIMD4<Float> // neon clock region: x, y, width, height (glass units)
+    var h: SIMD4<Float> // neon clock brightness (flicker), enabled, -, -
 }
 
 struct GPUDrop {
@@ -78,6 +80,11 @@ final class RainRenderer {
     private var time: Float = 0
     private var needsFogInit = true
     private let cameraPhase: SIMD4<Float>
+    private let clock: NeonClock
+    private let blank: MTLTexture
+
+    /// Neon clock in the top-right corner (off by default, see RainOptions).
+    var clockEnabled = false
 
     // Parallax: a slow, gentle camera drift. Nearer layers move further.
     private static let streetShift: Float = 0.006   // far street (uv)
@@ -128,7 +135,8 @@ final class RainRenderer {
         }
 
         let loaded = Self.loadPhoto(device: device, bundle: bundle)
-        guard let photoTexture = loaded ?? Self.placeholderTexture(device: device) else { return nil }
+        guard let photoTexture = loaded ?? Self.placeholderTexture(device: device),
+              let blankTexture = Self.placeholderTexture(device: device) else { return nil }
 
         let seed64 = UInt64(Date().timeIntervalSinceReferenceDate * 1000) | 1
 
@@ -142,6 +150,8 @@ final class RainRenderer {
         self.compositePipeline = composite
         self.sampler = sampler
         self.photo = photoTexture
+        self.blank = blankTexture
+        self.clock = NeonClock(device: device, seed: seed64 &* 0x2545_F491_4F6C_DD1D)
         self.hasPhoto = loaded != nil
         self.photoAspect = Float(photoTexture.width) / Float(max(photoTexture.height, 1))
         self.scaler = MPSImageBilinearScale(device: device)
@@ -178,6 +188,7 @@ final class RainRenderer {
         time += dt
         let aspect = Float(width) / Float(height)
         simulation.update(dt: dt, aspect: aspect)
+        bokeh.keepClockCornerClear = clockEnabled
         bokeh.update(dt: dt, aspect: aspect)
 
         let dropBuffer = dropBuffers[bufferIndex]
@@ -196,7 +207,9 @@ final class RainRenderer {
             d: SIMD4(16.0, 7.0, 1.0, seed),
             e: bokeh.sceneParams,
             f: .zero,
-            k: .zero)
+            k: .zero,
+            g: .zero,
+            h: .zero)
         let cam = cameraPosition()
         let street = -cam * Self.streetShift
         let lights = -cam * Self.bokehShift
@@ -214,11 +227,23 @@ final class RainRenderer {
         let semaphore = inFlight
         cb.addCompletedHandler { _ in semaphore.signal() }
 
+        // 0. Neon clock (re-rasterised only when the displayed time changes)
+        var clockTextures: [MTLTexture] = []
+        if clockEnabled {
+            let sign = clock.update(dt: dt, aspect: aspect, commandBuffer: cb)
+            u.g = sign.region
+            u.h = SIMD4(sign.level, 1, 0, 0)
+            clockTextures = clock.textures
+        }
+
         // 1. Scene behind the glass
         if let enc = beginPass(cb, sceneTex, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)) {
             enc.setRenderPipelineState(scenePipeline)
             enc.setFragmentBytes(&u, length: uSize, index: 0)
             enc.setFragmentTexture(photo, index: 0)
+            for i in 0..<4 {
+                enc.setFragmentTexture(i < clockTextures.count ? clockTextures[i] : blank, index: 1 + i)
+            }
             enc.setFragmentSamplerState(sampler, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             if lightCount > 0 {
