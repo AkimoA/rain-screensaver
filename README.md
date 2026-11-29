@@ -6,6 +6,8 @@ Rain is a native macOS screen saver. Drops run down a misted window pane while t
 
 https://github.com/user-attachments/assets/1ae42c4f-cede-4613-9cfa-1e23ab27f5ca
 
+https://github.com/user-attachments/assets/eb79b99e-a0ff-4397-a4ec-4d112a5f673c
+
 ## What you'll see
 
 **Water that behaves like water.** Rain lands on the glass as tiny beads that grow and merge. Once a drop gets heavy enough it breaks loose and slides down in fits and starts, catching on the glass, drifting sideways and swallowing every drop in its path. Each drop is a tiny lens that shows an upside-down view of the street behind it.
