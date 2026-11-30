@@ -2,13 +2,13 @@
 
 *A rainy night, seen through a fogged-up window.*
 
-Rain is a native macOS screen saver. Drops run down a misted window pane while the night behind it, a street, a river, a neon-soaked corner of Tokyo or a forest of skyscrapers, is a blur of headlights, lamps, windows and neon. It runs in real time in Metal. Nothing is pre-rendered and no video is looped, so it never shows the same thing twice.
+Rain is a native macOS screen saver. Drops run down a misted window pane while the night behind it, a street, a river, a neon-soaked corner of Tokyo, a forest of skyscrapers or a runway where jets come in to land, is a blur of headlights, lamps, windows and neon. It runs in real time in Metal. Nothing is pre-rendered and no video is looped, so it never shows the same thing twice.
 
 https://github.com/user-attachments/assets/1ae42c4f-cede-4613-9cfa-1e23ab27f5ca
 
 https://github.com/user-attachments/assets/eb79b99e-a0ff-4397-a4ec-4d112a5f673c
 
-## Four nights to choose from
+## Five nights to choose from
 
 Pick a scene in **Options…**. The glass, the drops, the condensation, the rain falling outside and the neon clock are the same in all of them. Only the world behind the pane changes. Scene names are translated into your language, apart from Tokyo, which is Tokyo everywhere.
 
@@ -33,6 +33,12 @@ Pick a scene in **Options…**. The glass, the drops, the condensation, the rain
 - Red aviation lights blink on the tallest roofs, each to its own rhythm.
 - Distant buildings sink into a steel-grey haze under a cool night sky with slowly drifting clouds.
 
+**Landing.** A low window just short of a runway, looking straight down it.
+- A green threshold bar glows close by and the runway edge lights fade away into the rain. A red taxiway runs off to one side, sometimes with an apron and hangars in orange floodlight beyond it, and small towns flicker on the horizon. Now and then a single lamp flashes.
+- Every 16 to 20 seconds a big, lit passenger jet comes in from behind you, passes right over the window, drops into view from the top of the screen and settles onto the runway. You can see its lit belly and wings, the tail glowing in its logo lights, a row of cabin windows, the blinking beacons and strobes.
+- After touchdown it brakes and rolls away down the runway, its landing lights washing over the wet tarmac, until it turns off and goes dark. The first one arrives a few seconds after the screen saver starts.
+- Each run picks a different airfield and viewpoint: camera height, lens, runway width, lights, taxiway, hangars and clouds.
+
 ## What you'll see
 
 **Water that behaves like water.** Rain lands on the glass as tiny beads that grow and merge. Once a drop gets heavy enough it breaks loose and slides down in fits and starts, catching on the glass, drifting sideways and swallowing every drop in its path. Each drop is a tiny lens that shows an upside-down view of the night behind it.
@@ -49,7 +55,7 @@ Pick a scene in **Options…**. The glass, the drops, the condensation, the rain
 
 **Rain outside, too.** In every scene you can see the rain itself falling between the window and the lights, as fine streaks lit only by what is behind them. Turn on **Heavy rain** in Options for a downpour: a much denser curtain outside, about twice as many drops landing on the glass and twice as many rings on the river. It is off by default.
 
-**A different night every time.** Each run builds its scene anew: a different street, a different arrangement of boats and lights on the river, a different side of a Tokyo street, a different skyline.
+**A different night every time.** Each run builds its scene anew: a different street, a different arrangement of boats and lights on the river, a different side of a Tokyo street, a different skyline, a different airfield.
 
 **Made for several displays.** Every display gets its own live screen saver. All displays started together share one randomly built scene, so a multi-monitor setup shows the same night on every display. The rain on each pane is its own, because identical drops side by side would look fake.
 
@@ -63,13 +69,13 @@ Pick a scene in **Options…**. The glass, the drops, the condensation, the rain
 1. Open `rain.xcodeproj` in Xcode and build (⌘B).
 2. **Product → Show Build Folder in Finder**, then double-click `Rain.saver`.
 3. Choose **Rain** in **System Settings → Screen Saver**.
-4. Optionally, click **Options…** to pick a **Scene** (Street, River, Tokyo or Skyscrapers) and turn on **Heavy rain** or **Show clock**. The options are translated into every language macOS supports. The top of the sheet shows the version and a link to this page.
+4. Optionally, click **Options…** to pick a **Scene** (Street, River, Tokyo, Skyscrapers or Landing) and turn on **Heavy rain** or **Show clock**. The options are translated into every language macOS supports. The top of the sheet shows the version and a link to this page.
 
 When reinstalling a new build, first remove the old one (right-click it in System Settings → Delete), quit System Settings, and quit the `legacyScreenSaver` process if it's still running. macOS aggressively caches screen savers.
 
 ## Your own street
 
-By default, the Street scene is generated procedurally. To use your own photo, drop one or more images named `background*.jpg`, `.heic` or `.png` into the `rain/` folder (for example `background-tokyo.jpg`, `background-2.heic`) and rebuild. Rain picks one at random each time it starts, the same one on every display, and procedural bokeh lights are layered on top. Dark, slightly blurred night shots work best. River, Tokyo and Skyscrapers are always procedural.
+By default, the Street scene is generated procedurally. To use your own photo, drop one or more images named `background*.jpg`, `.heic` or `.png` into the `rain/` folder (for example `background-tokyo.jpg`, `background-2.heic`) and rebuild. Rain picks one at random each time it starts, the same one on every display, and procedural bokeh lights are layered on top. Dark, slightly blurred night shots work best. River, Tokyo, Skyscrapers and Landing are always procedural.
 
 ## How it works
 
@@ -77,7 +83,7 @@ Every frame goes through these GPU passes:
 
 | Pass | What it does |
 | --- | --- |
-| Shapes | River, Tokyo and Skyscrapers: neon tubes, glowing panels, water streaks and building facades are drawn into their own layer, then blurred at three radii (sharp, soft and a wide haze). Facades are opaque and drawn far to near, so nearer buildings hide the ones behind; their windows are worked out in the shader |
+| Shapes | River, Tokyo, Skyscrapers and Landing: neon tubes, glowing panels, the lit airframe, water streaks and building facades are drawn into their own layer, then blurred at three radii (sharp, soft and a wide haze). Facades are opaque and drawn far to near, so nearer buildings hide the ones behind; their windows are worked out in the shader |
 | Scene | The world behind the glass (photo or procedural), the blurred shape layers, a few hundred instanced bokeh discs and the neon clock, in HDR. Rain rings on the river are worked out on the water plane, so perspective flattens them on its own |
 | Blur | A heavy Gaussian blur of the scene, which is what you see through the fog |
 | Water | Every drop is drawn into one combined height map, so touching drops merge smoothly |
@@ -88,7 +94,7 @@ Each layer is sampled with its own parallax offset, so a single camera drift mov
 
 The neon clock is rasterised with Core Text only when the displayed time changes. It is then blurred once into four glow layers, from the white-hot tube core to a wide haze, and the scene shader just adds them up.
 
-Drop physics (sticking, sliding, merging, shedding, evaporation), traffic, boats, sign behaviour, aviation lights and the neon flicker run on the CPU. Each scene is a small "world" that hands the renderer its lights and shapes every frame.
+Drop physics (sticking, sliding, merging, shedding, evaporation), traffic, boats, sign behaviour, aviation lights, landing jets and the neon flicker run on the CPU. Each scene is a small "world" that hands the renderer its lights and shapes every frame.
 
 | File | Contents |
 | --- | --- |
@@ -100,6 +106,7 @@ Drop physics (sticking, sliding, merging, shedding, evaporation), traffic, boats
 | `RiverWorld.swift` | River |
 | `TokyoWorld.swift` | Tokyo |
 | `TowersWorld.swift` | Skyscrapers |
+| `LandingWorld.swift` | Landing |
 | `NeonClock.swift` | The neon clock sign and its flicker |
 | `RainOptions.swift` | Settings, the Options sheet and its translations |
 | `Shaders.metal` | Everything you actually see |
