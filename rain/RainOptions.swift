@@ -15,11 +15,12 @@ import ScreenSaver
 enum RainOptions {
     private static let showClockKey = "ShowClock"
     private static let sceneKey = "Scene"
+    private static let heavyRainKey = "HeavyRain"
 
     private static var defaults: ScreenSaverDefaults? {
         let id = Bundle(for: RainView.self).bundleIdentifier ?? "Rain"
         let d = ScreenSaverDefaults(forModuleWithName: id)
-        d?.register(defaults: [showClockKey: false, sceneKey: RainScene.street.rawValue])
+        d?.register(defaults: [showClockKey: false, sceneKey: RainScene.street.rawValue, heavyRainKey: false])
         return d
     }
 
@@ -28,6 +29,15 @@ enum RainOptions {
         set {
             guard let d = defaults else { return }
             d.set(newValue, forKey: showClockKey)
+            d.synchronize()
+        }
+    }
+
+    static var heavyRain: Bool {
+        get { defaults?.bool(forKey: heavyRainKey) ?? false }
+        set {
+            guard let d = defaults else { return }
+            d.set(newValue, forKey: heavyRainKey)
             d.synchronize()
         }
     }
@@ -45,61 +55,61 @@ enum RainOptions {
 // MARK: - Localisation
 
 enum RainStrings {
-    /// [language: (show clock, done, scene)] — every language macOS can be set to.
-    private static let table: [String: (String, String, String)] = [
-        "en": ("Show clock", "Done", "Scene"),
-        "ar": ("إظهار الساعة", "تم", "المشهد"),
-        "bg": ("Показвай часовник", "Готово", "Сцена"),
-        "bn": ("ঘড়ি দেখান", "সম্পন্ন", "দৃশ্য"),
-        "ca": ("Mostra el rellotge", "Fet", "Escena"),
-        "cs": ("Zobrazovat hodiny", "Hotovo", "Scéna"),
-        "da": ("Vis ur", "Færdig", "Scene"),
-        "de": ("Uhr anzeigen", "Fertig", "Szene"),
-        "el": ("Εμφάνιση ρολογιού", "Τέλος", "Σκηνή"),
-        "es": ("Mostrar reloj", "OK", "Escena"),
-        "et": ("Kuva kell", "Valmis", "Stseen"),
-        "fi": ("Näytä kello", "Valmis", "Näkymä"),
-        "fr": ("Afficher l’horloge", "OK", "Scène"),
-        "gu": ("ઘડિયાળ બતાવો", "થઈ ગયું", "દૃશ્ય"),
-        "he": ("הצגת שעון", "סיום", "סצנה"),
-        "hi": ("घड़ी दिखाएँ", "पूर्ण", "दृश्य"),
-        "hr": ("Prikaži sat", "Gotovo", "Scena"),
-        "hu": ("Óra megjelenítése", "Kész", "Jelenet"),
-        "id": ("Tampilkan jam", "Selesai", "Adegan"),
-        "it": ("Mostra orologio", "Fine", "Scena"),
-        "ja": ("時計を表示", "完了", "シーン"),
-        "kk": ("Сағатты көрсету", "Дайын", "Көрініс"),
-        "kn": ("ಗಡಿಯಾರ ತೋರಿಸಿ", "ಮುಗಿದಿದೆ", "ದೃಶ್ಯ"),
-        "ko": ("시계 표시", "완료", "장면"),
-        "lt": ("Rodyti laikrodį", "Atlikta", "Scena"),
-        "lv": ("Rādīt pulksteni", "Gatavs", "Aina"),
-        "ml": ("ക്ലോക്ക് കാണിക്കുക", "പൂർത്തിയായി", "ദൃശ്യം"),
-        "mr": ("घड्याळ दाखवा", "पूर्ण झाले", "दृश्य"),
-        "ms": ("Tunjukkan jam", "Selesai", "Adegan"),
-        "nb": ("Vis klokke", "Ferdig", "Scene"),
-        "nl": ("Toon klok", "Gereed", "Scène"),
-        "or": ("ଘଣ୍ଟା ଦେଖାନ୍ତୁ", "ହୋଇଗଲା", "ଦୃଶ୍ୟ"),
-        "pa": ("ਘੜੀ ਦਿਖਾਓ", "ਹੋ ਗਿਆ", "ਦ੍ਰਿਸ਼"),
-        "pl": ("Wyświetlaj zegar", "Gotowe", "Scena"),
-        "pt": ("Mostrar relógio", "OK", "Cena"),
-        "ro": ("Afișează ceasul", "Gata", "Scenă"),
-        "ru": ("Показывать часы", "Готово", "Сцена"),
-        "sk": ("Zobrazovať hodiny", "Hotovo", "Scéna"),
-        "sl": ("Prikaži uro", "Končano", "Prizor"),
-        "sr": ("Прикажи сат", "Готово", "Сцена"),
-        "sv": ("Visa klocka", "Klar", "Scen"),
-        "ta": ("கடிகாரத்தைக் காட்டு", "முடிந்தது", "காட்சி"),
-        "te": ("గడియారం చూపించు", "పూర్తయింది", "దృశ్యం"),
-        "th": ("แสดงนาฬิกา", "เสร็จสิ้น", "ฉาก"),
-        "tr": ("Saati göster", "Bitti", "Sahne"),
-        "uk": ("Показувати годинник", "Готово", "Сцена"),
-        "ur": ("گھڑی دکھائیں", "ہو گیا", "منظر"),
-        "vi": ("Hiển thị đồng hồ", "Xong", "Cảnh"),
-        "zh-Hans": ("显示时钟", "完成", "场景"),
-        "zh-Hant": ("顯示時鐘", "完成", "場景"),
+    /// [language: (show clock, done, scene, heavy rain)] — every language macOS can be set to.
+    private static let table: [String: (String, String, String, String)] = [
+        "en": ("Show clock", "Done", "Scene", "Heavy rain"),
+        "ar": ("إظهار الساعة", "تم", "المشهد", "مطر غزير"),
+        "bg": ("Показвай часовник", "Готово", "Сцена", "Силен дъжд"),
+        "bn": ("ঘড়ি দেখান", "সম্পন্ন", "দৃশ্য", "ভারী বৃষ্টি"),
+        "ca": ("Mostra el rellotge", "Fet", "Escena", "Pluja intensa"),
+        "cs": ("Zobrazovat hodiny", "Hotovo", "Scéna", "Silný déšť"),
+        "da": ("Vis ur", "Færdig", "Scene", "Kraftig regn"),
+        "de": ("Uhr anzeigen", "Fertig", "Szene", "Starker Regen"),
+        "el": ("Εμφάνιση ρολογιού", "Τέλος", "Σκηνή", "Έντονη βροχή"),
+        "es": ("Mostrar reloj", "OK", "Escena", "Lluvia intensa"),
+        "et": ("Kuva kell", "Valmis", "Stseen", "Tugev vihm"),
+        "fi": ("Näytä kello", "Valmis", "Näkymä", "Rankkasade"),
+        "fr": ("Afficher l’horloge", "OK", "Scène", "Pluie intense"),
+        "gu": ("ઘડિયાળ બતાવો", "થઈ ગયું", "દૃશ્ય", "ભારે વરસાદ"),
+        "he": ("הצגת שעון", "סיום", "סצנה", "גשם כבד"),
+        "hi": ("घड़ी दिखाएँ", "पूर्ण", "दृश्य", "तेज़ बारिश"),
+        "hr": ("Prikaži sat", "Gotovo", "Scena", "Jaka kiša"),
+        "hu": ("Óra megjelenítése", "Kész", "Jelenet", "Erős eső"),
+        "id": ("Tampilkan jam", "Selesai", "Adegan", "Hujan lebat"),
+        "it": ("Mostra orologio", "Fine", "Scena", "Pioggia intensa"),
+        "ja": ("時計を表示", "完了", "シーン", "強い雨"),
+        "kk": ("Сағатты көрсету", "Дайын", "Көрініс", "Нөсер жаңбыр"),
+        "kn": ("ಗಡಿಯಾರ ತೋರಿಸಿ", "ಮುಗಿದಿದೆ", "ದೃಶ್ಯ", "ಭಾರೀ ಮಳೆ"),
+        "ko": ("시계 표시", "완료", "장면", "강한 비"),
+        "lt": ("Rodyti laikrodį", "Atlikta", "Scena", "Smarkus lietus"),
+        "lv": ("Rādīt pulksteni", "Gatavs", "Aina", "Stiprs lietus"),
+        "ml": ("ക്ലോക്ക് കാണിക്കുക", "പൂർത്തിയായി", "ദൃശ്യം", "കനത്ത മഴ"),
+        "mr": ("घड्याळ दाखवा", "पूर्ण झाले", "दृश्य", "मुसळधार पाऊस"),
+        "ms": ("Tunjukkan jam", "Selesai", "Adegan", "Hujan lebat"),
+        "nb": ("Vis klokke", "Ferdig", "Scene", "Kraftig regn"),
+        "nl": ("Toon klok", "Gereed", "Scène", "Hevige regen"),
+        "or": ("ଘଣ୍ଟା ଦେଖାନ୍ତୁ", "ହୋଇଗଲା", "ଦୃଶ୍ୟ", "ପ୍ରବଳ ବର୍ଷା"),
+        "pa": ("ਘੜੀ ਦਿਖਾਓ", "ਹੋ ਗਿਆ", "ਦ੍ਰਿਸ਼", "ਭਾਰੀ ਮੀਂਹ"),
+        "pl": ("Wyświetlaj zegar", "Gotowe", "Scena", "Intensywny deszcz"),
+        "pt": ("Mostrar relógio", "OK", "Cena", "Chuva intensa"),
+        "ro": ("Afișează ceasul", "Gata", "Scenă", "Ploaie torențială"),
+        "ru": ("Показывать часы", "Готово", "Сцена", "Сильный дождь"),
+        "sk": ("Zobrazovať hodiny", "Hotovo", "Scéna", "Silný dážď"),
+        "sl": ("Prikaži uro", "Končano", "Prizor", "Močan dež"),
+        "sr": ("Прикажи сат", "Готово", "Сцена", "Јака киша"),
+        "sv": ("Visa klocka", "Klar", "Scen", "Kraftigt regn"),
+        "ta": ("கடிகாரத்தைக் காட்டு", "முடிந்தது", "காட்சி", "கனமழை"),
+        "te": ("గడియారం చూపించు", "పూర్తయింది", "దృశ్యం", "భారీ వర్షం"),
+        "th": ("แสดงนาฬิกา", "เสร็จสิ้น", "ฉาก", "ฝนตกหนัก"),
+        "tr": ("Saati göster", "Bitti", "Sahne", "Şiddetli yağmur"),
+        "uk": ("Показувати годинник", "Готово", "Сцена", "Сильний дощ"),
+        "ur": ("گھڑی دکھائیں", "ہو گیا", "منظر", "تیز بارش"),
+        "vi": ("Hiển thị đồng hồ", "Xong", "Cảnh", "Mưa lớn"),
+        "zh-Hans": ("显示时钟", "完成", "场景", "大雨"),
+        "zh-Hant": ("顯示時鐘", "完成", "場景", "大雨"),
     ]
 
-    private static var entry: (String, String, String) {
+    private static var entry: (String, String, String, String) {
         for id in Locale.preferredLanguages {
             let locale = Locale(identifier: id)
             let language = locale.language.languageCode?.identifier ?? id
@@ -118,6 +128,7 @@ enum RainStrings {
     static var showClock: String { entry.0 }
     static var done: String { entry.1 }
     static var scene: String { entry.2 }
+    static var heavyRain: String { entry.3 }
 }
 
 // MARK: - Options sheet
@@ -126,9 +137,11 @@ final class RainOptionsSheet: NSObject {
 
     let window: NSWindow
     private let toggle = NSSwitch()
+    private let heavyToggle = NSSwitch()
     private let scenes = NSPopUpButton(frame: .zero, pullsDown: false)
     var onClockChange: (Bool) -> Void = { _ in }
     var onSceneChange: (RainScene) -> Void = { _ in }
+    var onHeavyRainChange: (Bool) -> Void = { _ in }
 
     /// One sheet per process, reused every time System Settings asks for it:
     /// the screen saver host does not cope with a fresh window on each request.
@@ -158,6 +171,10 @@ final class RainOptionsSheet: NSObject {
         }
         let sceneRow = row(RainStrings.scene, scenes)
         let clockRow = row(RainStrings.showClock, toggle)
+        heavyToggle.state = RainOptions.heavyRain ? .on : .off
+        heavyToggle.target = self
+        heavyToggle.action = #selector(heavyToggled(_:))
+        let heavyRow = row(RainStrings.heavyRain, heavyToggle)
 
         let done = NSButton(title: RainStrings.done, target: self, action: #selector(close(_:)))
         done.bezelStyle = .push
@@ -181,7 +198,7 @@ final class RainOptionsSheet: NSObject {
         let separator = NSBox()
         separator.boxType = .separator
 
-        let stack = NSStackView(views: [title, link, separator, sceneRow, clockRow, buttons])
+        let stack = NSStackView(views: [title, link, separator, sceneRow, heavyRow, clockRow, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 20
@@ -190,7 +207,7 @@ final class RainOptionsSheet: NSObject {
         stack.setCustomSpacing(16, after: separator)
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for v in [separator, sceneRow, clockRow, buttons] {
+        for v in [separator, sceneRow, heavyRow, clockRow, buttons] {
             v.translatesAutoresizingMaskIntoConstraints = false
             v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40).isActive = true
         }
@@ -219,7 +236,14 @@ final class RainOptionsSheet: NSObject {
     /// Shows the stored settings (they may have changed since the sheet was last open).
     func refresh() {
         toggle.state = RainOptions.showClock ? .on : .off
+        heavyToggle.state = RainOptions.heavyRain ? .on : .off
         scenes.selectItem(at: RainScene.allCases.firstIndex(of: RainOptions.scene) ?? 0)
+    }
+
+    @objc private func heavyToggled(_ sender: NSSwitch) {
+        let on = sender.state == .on
+        RainOptions.heavyRain = on
+        onHeavyRainChange(on)
     }
 
     @objc private func toggled(_ sender: NSSwitch) {

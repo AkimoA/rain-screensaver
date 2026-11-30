@@ -148,6 +148,7 @@ final class RainView: ScreenSaverView {
                                 scene: RainOptions.scene,
                                 worldSeed: isPreview ? nil : Self.activationSeed())
         renderer?.clockEnabled = RainOptions.showClock
+        renderer?.heavyRain = RainOptions.heavyRain
     }
 
     /// Stops drawing and releases GPU resources; the view can be restarted later.
@@ -175,6 +176,9 @@ final class RainView: ScreenSaverView {
         // every live view (the thumbnail in System Settings included) reacts immediately
         sheet.onClockChange = { on in
             for view in RainView.instances.allObjects { view.renderer?.clockEnabled = on }
+        }
+        sheet.onHeavyRainChange = { on in
+            for view in RainView.instances.allObjects { view.renderer?.heavyRain = on }
         }
         sheet.onSceneChange = { _ in
             for view in RainView.instances.allObjects where view.renderer != nil {

@@ -19,7 +19,7 @@ struct Uniforms {
     float4 f; // parallax: street offset (uv), bokeh offset (glass units)
     float4 k; // parallax: glass offset (uv), glass zoom, street zoom
     float4 g; // neon clock region: x, y, width, height (glass units)
-    float4 h; // neon clock brightness (flicker), enabled, -, -
+    float4 h; // neon clock brightness (flicker), clock enabled, heavy rain, -
     float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo), shape-layer weights: sharp, soft, haze
 };
 struct DropInstance  { float4 a; float4 b; }; // a: x, y, radius, stretch
@@ -149,7 +149,7 @@ float3 riverBackground(float2 g, float t, float4 P) {
 
 // Rain hitting the river: rings spreading on the water and tiny splashes.
 // Worked out on the water plane, so perspective flattens the rings by itself.
-float rainRings(float2 g, float aspect, float t, float hz) {
+float rainRings(float2 g, float aspect, float t, float hz, float heavy) {
     const float camH = 8.0, f = 0.9;
     float dy = max(g.y - hz, 0.006);
     float onWater = step(hz + 0.006, g.y) * (1.0 - step(0.925, g.y));
@@ -165,7 +165,7 @@ float rainRings(float2 g, float aspect, float t, float hz) {
         float2 fp = fract(w);
         float3 h = hash32(id + 7.0 * fl);
         float2 c = 0.25 + 0.5 * h.xy;
-        float period = 0.7 + 1.0 * h.z;
+        float period = (0.7 + 1.0 * h.z) * mix(1.0, 0.45, heavy);   // heavy rain: twice as many drops
         float phase = hash12(id * 1.7 + 3.0 + fl);
         float age = fract(t / period + phase) * period;   // seconds since the drop landed
         float d = length((fp - c) * cell);                 // metres from the impact
@@ -255,7 +255,7 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
             float water = smoothstep(hz, hz + 0.01, g.y);
             // the rain-stirred surface breaks the reflections up
             layer *= mix(1.0, 0.65 + 0.7 * vnoise(float2(g.x * 180.0, g.y * 900.0 + t * 2.0)), water);
-            col += rainRings(g, aspect, t, hz) * (soft * 2.4 + 0.004);
+            col += rainRings(g, aspect, t, hz, U.h.z) * (soft * 2.4 + 0.004);
         }
         col += layer;
     }
@@ -489,28 +489,39 @@ fragment float4 fogFragment(FSOut in [[stage_in]],
 
 // Falling rain between the window and the river: thin streaks, only visible
 // where there is light behind them.
-float rainCurtain(float2 g, float t) {
+float rainCurtain(float2 g, float t, float heavy) {
     // Each streak is a drop smeared by the exposure: ~2–3 % of the screen height,
     // falling at roughly half a screen per second. The far layer is slower,
     // shorter and fainter, which gives the curtain some depth.
+    // Heavy rain: far more streaks, a little faster.
+    // Every column gets its own independent rhythm, speed and phase, and every
+    // single drop its own offset, length and chance to be missing — so streaks
+    // never line up into horizontal rows.
     const float speeds[2]  = { 0.55, 0.36 };     // screen heights per second
     const float lengths[2] = { 0.028, 0.017 };   // screen heights
     const float columns[2] = { 300.0, 460.0 };   // streak columns across the screen height
     const float gains[2]   = { 1.0, 0.55 };
+    float threshold = mix(0.72, 0.12, heavy);    // share of columns that carry rain: ~28 % light, ~88 % heavy
     float total = 0.0;
     for (int L = 0; L < 2; L++) {
         float fl = float(L);
-        float2 p = float2(g.x + g.y * 0.05, g.y);
+        float2 p = float2(g.x + g.y * mix(0.05, 0.08, heavy), g.y);
         float column = floor(p.x * columns[L]);
         float lx = fract(p.x * columns[L]) - 0.5;
-        float h = hash12(float2(column, 11.0 + fl));
-        float rep = 2.5 + 2.0 * h;                       // drops per screen height in this column
-        float speed = speeds[L] * (0.85 + 0.3 * h);
-        float v = fract((p.y - t * speed) * rep + h * 7.0);
-        float len = lengths[L] * rep * (0.8 + 0.4 * h);  // streak length as a fraction of the cycle
+        float3 ch = hash32(float2(column, 11.0 + fl * 3.0));       // presence, rhythm, speed
+        float phase = hash12(float2(column * 1.37 + 5.3, 7.1 + fl));
+        float rep = (2.5 + 2.0 * ch.y) * mix(1.0, 1.6, heavy);    // drops per screen height
+        float speed = speeds[L] * (0.8 + 0.4 * ch.z) * mix(1.0, 1.15, heavy);
+        float w = (p.y - t * speed) * rep + phase * 17.0;
+        float k = floor(w);                                        // which drop of this column
+        float3 dh = hash32(float2(column * 0.731 + k * 1.913, 3.7 + fl));
+        float start = dh.x * 0.55;                                 // drop's own place in its cycle
+        float len = lengths[L] * rep * (0.7 + 0.6 * dh.y);         // and its own length
+        float v = fract(w) - start;
         float streak = smoothstep(0.0, len * 0.3, v) * (1.0 - smoothstep(len * 0.55, len, v));
+        float present = step(mix(0.3, 0.12, heavy), dh.z);         // some drops are simply missing
         float line = 1.0 - smoothstep(0.08, 0.35, abs(lx));
-        total += streak * line * step(0.5, h) * (0.4 + 0.6 * h) * gains[L];
+        total += streak * present * line * step(threshold, ch.x) * (0.4 + 0.6 * ch.x) * gains[L];
     }
     return total;
 }
@@ -588,9 +599,11 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
 
     float3 blurCol = blurT.sample(s, uv).rgb;
     float lum = dot(blurCol, float3(0.2126, 0.7152, 0.0722));
-    if (U.m.x > 0.5 && U.m.x < 1.5) {
-        clearCol += rainCurtain(float2(uv.x * aspect, uv.y), t) * blurCol * 1.8;
-    }
+    // rain falling outside, between the window and the lights (every scene)
+    // Streaks are lit by what is behind them; bright neon is compressed so the
+    // light rain stays light in front of Tokyo's signs too.
+    float3 rainLight = blurCol / (1.0 + lum * 1.5);
+    clearCol += rainCurtain(float2(uv.x * aspect, uv.y), t, U.h.z) * rainLight * mix(1.1, 2.6, U.h.z);
     float3 fogCol = blurCol * 0.8 + lum * 0.12 + float3(0.008, 0.010, 0.013); // milky scatter
     float3 glass = mix(clearCol, fogCol, fog);
 

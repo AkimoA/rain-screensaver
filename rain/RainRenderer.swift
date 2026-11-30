@@ -29,7 +29,7 @@ struct RainUniforms {
     var f: SIMD4<Float> // parallax: street offset (uv), bokeh offset (glass units)
     var k: SIMD4<Float> // parallax: glass offset (uv), glass zoom, street zoom
     var g: SIMD4<Float> // neon clock region: x, y, width, height (glass units)
-    var h: SIMD4<Float> // neon clock brightness (flicker), enabled, -, -
+    var h: SIMD4<Float> // neon clock brightness (flicker), clock enabled, heavy rain, -
     var m: SIMD4<Float> // scene: kind (0 Street, 1 River, 2 Tokyo), shape-layer weights: sharp, soft, haze
 }
 
@@ -102,6 +102,12 @@ final class RainRenderer {
 
     /// Neon clock in the top-right corner (off by default, see RainOptions).
     var clockEnabled = false
+
+    /// Heavier rain: more drops landing on the glass, a denser curtain of rain
+    /// outside and more rings on the river (off by default, see RainOptions).
+    var heavyRain = false {
+        didSet { simulation.rainIntensity = heavyRain ? 2.0 : 1.0 }
+    }
 
     // Parallax: a slow, gentle camera drift. Nearer layers move further.
     private static let streetShift: Float = 0.006   // far street (uv)
@@ -271,6 +277,8 @@ final class RainRenderer {
             u.h = SIMD4(sign.level, 1, 0, 0)
             clockTextures = clock.textures
         }
+
+        u.h.z = heavyRain ? 1 : 0
 
         // 0b. Neon tubes, panels and water streaks, then their three blurs
         var shapeLayers: [MTLTexture] = [blank, blank, blank]
