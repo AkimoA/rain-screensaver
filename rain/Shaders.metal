@@ -20,7 +20,7 @@ struct Uniforms {
     float4 k; // parallax: glass offset (uv), glass zoom, street zoom
     float4 g; // neon clock region: x, y, width, height (glass units)
     float4 h; // neon clock brightness (flicker), clock enabled, heavy rain, -
-    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers, 4 Landing), shape-layer weights: sharp, soft, haze
+    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers, 4 Landing, 5 Airport), shape-layer weights: sharp, soft, haze
 };
 struct DropInstance  { float4 a; float4 b; }; // a: x, y, radius, stretch
 struct BokehInstance { float4 a; float4 b; }; // a: x, y, radius, intensity | b: rgb, seed
@@ -221,6 +221,22 @@ float3 landingBackground(float2 g, float t, float4 P) {
     return mix(col, ground, field);
 }
 
+// Airport: low cloud lit from below by the floodlit apron (sodium-warm, LED-cool or a mix),
+// the wet concrete catching the glow. P = (horizon, seed, warmth, -).
+float3 airportBackground(float2 g, float t, float4 P) {
+    float hz = P.x, seed = P.y, warm = P.z;
+    float y = g.y;
+    float clouds = fbm(float2(g.x * 1.1 + seed + t * 0.003, y * 3.2 + seed * 0.3), 5);
+    float3 glow = mix(float3(0.034, 0.034, 0.040), float3(0.060, 0.034, 0.018), warm);
+    float up = saturate((hz - y) / hz);
+    float3 sky = float3(0.003, 0.004, 0.008) * (0.4 + 0.6 * up)
+               + glow * exp(-max(hz - y, 0.0) * 3.5) * (0.45 + 0.9 * clouds);
+    float field = smoothstep(hz - 0.002, hz + 0.006, y);
+    float wet = 0.55 + 0.45 * fbm(float2(g.x * 5.0 + 3.0, y * 30.0), 3);
+    float3 ground = float3(0.004, 0.004, 0.005) + glow * 0.35 * exp(-(y - hz) * 6.0) * (0.7 + 0.3 * wet);
+    return mix(sky, ground, field);
+}
+
 float3 photoSample(texture2d<float> photo, sampler s, float2 uv, float viewAspect, float photoAspect) {
     float2 p = uv - 0.5;
     if (viewAspect > photoAspect) p.y *= photoAspect / viewAspect;
@@ -276,8 +292,10 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
         col = tokyoBackground(g, U.e);
     } else if (kind < 3.5) {
         col = towersBackground(g, t, U.e);
-    } else {
+    } else if (kind < 4.5) {
         col = landingBackground(g, t, U.e);
+    } else {
+        col = airportBackground(g, t, U.e);
     }
 
     // neon tubes, panels and reflection streaks, out of focus at three radii
@@ -296,6 +314,10 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
             // building silhouettes (alpha of the facade layer) hide the sky and the city behind them
             float cover = saturate(shapesSharp.sample(s, in.uv).a);
             col = mix(col, float3(0.002, 0.003, 0.005), cover);
+        }
+        if (kind > 4.5) {
+            // the airframes (alpha of the opaque shapes) hide what is behind them
+            col *= 1.0 - saturate(shapesSharp.sample(s, in.uv).a);
         }
         col += layer;
     }
@@ -456,9 +478,12 @@ fragment float4 shapeFragment(ShapeVOut in [[stage_in]], constant Uniforms& U [[
     float pattern = in.info.z;
     float t = U.a.y;
     if (kind > 2.5 && kind < 3.5) return facadeColor(in, t);
+    if (kind > 4.5) return float4(in.color.rgb * in.color.a, 1.0);   // solid: an airframe, opaque
+    // in the Airport scene everything else glows on top of the airframes without hiding the scene
+    float coverage = U.m.x > 4.5 ? 0.0 : 1.0;
     if (kind > 3.5) {                          // soft glare: landing lights in the rain
         float2 d = (in.uv - 0.5) * 2.0;
-        return float4(in.color.rgb * in.color.a * exp(-dot(d, d) * 3.0), 1.0);
+        return float4(in.color.rgb * in.color.a * exp(-dot(d, d) * 3.0), coverage);
     }
     float m = 1.0;
     if (kind > 0.5 && kind < 1.5) {
@@ -483,7 +508,7 @@ fragment float4 shapeFragment(ShapeVOut in [[stage_in]], constant Uniforms& U [[
         float corner = smoothstep(aspect - 0.75, aspect - 0.45, in.g.x) * (1.0 - smoothstep(0.26, 0.42, in.g.y));
         m *= 1.0 - 0.75 * corner;
     }
-    return float4(in.color.rgb * in.color.a * m, 1.0);
+    return float4(in.color.rgb * in.color.a * m, coverage);
 }
 
 // ───────────────────────── 3. water height field ─────────────────────────

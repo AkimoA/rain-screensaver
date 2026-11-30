@@ -176,10 +176,14 @@ final class RainView: ScreenSaverView {
 
     override var hasConfigureSheet: Bool { true }
 
+    /// A fresh sheet for every request. Reusing one window is fragile: if System Settings
+    /// lost track of the previous one (closed without Done, a preview in between, a
+    /// restarted host), handing the same window back silently shows nothing. The old one
+    /// is dismissed first and the new one kept alive here until the next request.
     override var configureSheet: NSWindow? {
-        let sheet = Self.optionsSheet ?? RainOptionsSheet()
+        Self.optionsSheet?.dismiss()
+        let sheet = RainOptionsSheet()
         Self.optionsSheet = sheet
-        sheet.refresh()
         // every live view (the thumbnail in System Settings included) reacts immediately
         sheet.onClockChange = { on in
             for view in RainView.instances.allObjects { view.renderer?.clockEnabled = on }

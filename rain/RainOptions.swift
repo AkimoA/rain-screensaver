@@ -125,58 +125,58 @@ enum RainStrings {
         return table["en"]!
     }
 
-    /// [language: (Street, River, Skyscrapers, Landing)] — "Tokyo" stays the same everywhere.
-    private static let sceneNames: [String: (String, String, String, String)] = [
-        "ar": ("الشارع", "النهر", "ناطحات السحاب", "الهبوط"),
-        "bg": ("Улица", "Река", "Небостъргачи", "Кацане"),
-        "bn": ("রাস্তা", "নদী", "গগনচুম্বী", "অবতরণ"),
-        "ca": ("Carrer", "Riu", "Gratacels", "Aterratge"),
-        "cs": ("Ulice", "Řeka", "Mrakodrapy", "Přistání"),
-        "da": ("Gade", "Flod", "Skyskrabere", "Landing"),
-        "de": ("Straße", "Fluss", "Wolkenkratzer", "Landung"),
-        "el": ("Δρόμος", "Ποτάμι", "Ουρανοξύστες", "Προσγείωση"),
-        "en": ("Street", "River", "Skyscrapers", "Landing"),
-        "es": ("Calle", "Río", "Rascacielos", "Aterrizaje"),
-        "et": ("Tänav", "Jõgi", "Pilvelõhkujad", "Maandumine"),
-        "fi": ("Katu", "Joki", "Pilvenpiirtäjät", "Laskeutuminen"),
-        "fr": ("Rue", "Rivière", "Gratte-ciel", "Atterrissage"),
-        "gu": ("શેરી", "નદી", "ગગનચુંબી ઇમારતો", "ઉતરાણ"),
-        "he": ("רחוב", "נהר", "גורדי שחקים", "נחיתה"),
-        "hi": ("सड़क", "नदी", "गगनचुंबी इमारतें", "लैंडिंग"),
-        "hr": ("Ulica", "Rijeka", "Neboderi", "Slijetanje"),
-        "hu": ("Utca", "Folyó", "Felhőkarcolók", "Leszállás"),
-        "id": ("Jalan", "Sungai", "Gedung pencakar langit", "Pendaratan"),
-        "it": ("Strada", "Fiume", "Grattacieli", "Atterraggio"),
-        "ja": ("通り", "川", "高層ビル", "着陸"),
-        "kk": ("Көше", "Өзен", "Зәулім ғимараттар", "Қону"),
-        "kn": ("ರಸ್ತೆ", "ನದಿ", "ಗಗನಚುಂಬಿ ಕಟ್ಟಡಗಳು", "ಇಳಿಯುವಿಕೆ"),
-        "ko": ("거리", "강", "고층 빌딩", "착륙"),
-        "lt": ("Gatvė", "Upė", "Dangoraižiai", "Nusileidimas"),
-        "lv": ("Iela", "Upe", "Debesskrāpji", "Nolaišanās"),
-        "ml": ("തെരുവ്", "നദി", "അംബരചുംബികൾ", "ലാൻഡിംഗ്"),
-        "mr": ("रस्ता", "नदी", "गगनचुंबी इमारती", "लँडिंग"),
-        "ms": ("Jalan", "Sungai", "Pencakar langit", "Pendaratan"),
-        "nb": ("Gate", "Elv", "Skyskrapere", "Landing"),
-        "nl": ("Straat", "Rivier", "Wolkenkrabbers", "Landing"),
-        "or": ("ରାସ୍ତା", "ନଦୀ", "ଗଗନଚୁମ୍ବୀ ଅଟ୍ଟାଳିକା", "ଅବତରଣ"),
-        "pa": ("ਗਲੀ", "ਨਦੀ", "ਗਗਨਚੁੰਬੀ ਇਮਾਰਤਾਂ", "ਲੈਂਡਿੰਗ"),
-        "pl": ("Ulica", "Rzeka", "Wieżowce", "Lądowanie"),
-        "pt": ("Rua", "Rio", "Arranha-céus", "Pouso"),
-        "ro": ("Stradă", "Râu", "Zgârie-nori", "Aterizare"),
-        "ru": ("Улица", "Река", "Небоскрёбы", "Посадка"),
-        "sk": ("Ulica", "Rieka", "Mrakodrapy", "Pristátie"),
-        "sl": ("Ulica", "Reka", "Nebotičniki", "Pristanek"),
-        "sr": ("Улица", "Река", "Небодери", "Слетање"),
-        "sv": ("Gata", "Flod", "Skyskrapor", "Landning"),
-        "ta": ("தெரு", "நதி", "வானளாவிகள்", "தரையிறக்கம்"),
-        "te": ("వీధి", "నది", "ఆకాశహర్మ్యాలు", "ల్యాండింగ్"),
-        "th": ("ถนน", "แม่น้ำ", "ตึกระฟ้า", "การลงจอด"),
-        "tr": ("Sokak", "Nehir", "Gökdelenler", "İniş"),
-        "uk": ("Вулиця", "Річка", "Хмарочоси", "Посадка"),
-        "ur": ("گلی", "دریا", "فلک بوس عمارتیں", "لینڈنگ"),
-        "vi": ("Đường phố", "Dòng sông", "Nhà chọc trời", "Hạ cánh"),
-        "zh-Hans": ("街道", "河流", "摩天大楼", "着陆"),
-        "zh-Hant": ("街道", "河流", "摩天大樓", "降落"),
+    /// [language: (Street, River, Skyscrapers, Landing, Airport)] — "Tokyo" stays the same everywhere.
+    private static let sceneNames: [String: (String, String, String, String, String)] = [
+        "ar": ("الشارع", "النهر", "ناطحات السحاب", "الهبوط", "المطار"),
+        "bg": ("Улица", "Река", "Небостъргачи", "Кацане", "Летище"),
+        "bn": ("রাস্তা", "নদী", "গগনচুম্বী", "অবতরণ", "বিমানবন্দর"),
+        "ca": ("Carrer", "Riu", "Gratacels", "Aterratge", "Aeroport"),
+        "cs": ("Ulice", "Řeka", "Mrakodrapy", "Přistání", "Letiště"),
+        "da": ("Gade", "Flod", "Skyskrabere", "Landing", "Lufthavn"),
+        "de": ("Straße", "Fluss", "Wolkenkratzer", "Landung", "Flughafen"),
+        "el": ("Δρόμος", "Ποτάμι", "Ουρανοξύστες", "Προσγείωση", "Αεροδρόμιο"),
+        "en": ("Street", "River", "Skyscrapers", "Landing", "Airport"),
+        "es": ("Calle", "Río", "Rascacielos", "Aterrizaje", "Aeropuerto"),
+        "et": ("Tänav", "Jõgi", "Pilvelõhkujad", "Maandumine", "Lennujaam"),
+        "fi": ("Katu", "Joki", "Pilvenpiirtäjät", "Laskeutuminen", "Lentokenttä"),
+        "fr": ("Rue", "Rivière", "Gratte-ciel", "Atterrissage", "Aéroport"),
+        "gu": ("શેરી", "નદી", "ગગનચુંબી ઇમારતો", "ઉતરાણ", "હવાઈ મથક"),
+        "he": ("רחוב", "נהר", "גורדי שחקים", "נחיתה", "שדה תעופה"),
+        "hi": ("सड़क", "नदी", "गगनचुंबी इमारतें", "लैंडिंग", "हवाई अड्डा"),
+        "hr": ("Ulica", "Rijeka", "Neboderi", "Slijetanje", "Zračna luka"),
+        "hu": ("Utca", "Folyó", "Felhőkarcolók", "Leszállás", "Repülőtér"),
+        "id": ("Jalan", "Sungai", "Gedung pencakar langit", "Pendaratan", "Bandara"),
+        "it": ("Strada", "Fiume", "Grattacieli", "Atterraggio", "Aeroporto"),
+        "ja": ("通り", "川", "高層ビル", "着陸", "空港"),
+        "kk": ("Көше", "Өзен", "Зәулім ғимараттар", "Қону", "Әуежай"),
+        "kn": ("ರಸ್ತೆ", "ನದಿ", "ಗಗನಚುಂಬಿ ಕಟ್ಟಡಗಳು", "ಇಳಿಯುವಿಕೆ", "ವಿಮಾನ ನಿಲ್ದಾಣ"),
+        "ko": ("거리", "강", "고층 빌딩", "착륙", "공항"),
+        "lt": ("Gatvė", "Upė", "Dangoraižiai", "Nusileidimas", "Oro uostas"),
+        "lv": ("Iela", "Upe", "Debesskrāpji", "Nolaišanās", "Lidosta"),
+        "ml": ("തെരുവ്", "നദി", "അംബരചുംബികൾ", "ലാൻഡിംഗ്", "വിമാനത്താവളം"),
+        "mr": ("रस्ता", "नदी", "गगनचुंबी इमारती", "लँडिंग", "विमानतळ"),
+        "ms": ("Jalan", "Sungai", "Pencakar langit", "Pendaratan", "Lapangan terbang"),
+        "nb": ("Gate", "Elv", "Skyskrapere", "Landing", "Flyplass"),
+        "nl": ("Straat", "Rivier", "Wolkenkrabbers", "Landing", "Luchthaven"),
+        "or": ("ରାସ୍ତା", "ନଦୀ", "ଗଗନଚୁମ୍ବୀ ଅଟ୍ଟାଳିକା", "ଅବତରଣ", "ବିମାନବନ୍ଦର"),
+        "pa": ("ਗਲੀ", "ਨਦੀ", "ਗਗਨਚੁੰਬੀ ਇਮਾਰਤਾਂ", "ਲੈਂਡਿੰਗ", "ਹਵਾਈ ਅੱਡਾ"),
+        "pl": ("Ulica", "Rzeka", "Wieżowce", "Lądowanie", "Lotnisko"),
+        "pt": ("Rua", "Rio", "Arranha-céus", "Pouso", "Aeroporto"),
+        "ro": ("Stradă", "Râu", "Zgârie-nori", "Aterizare", "Aeroport"),
+        "ru": ("Улица", "Река", "Небоскрёбы", "Посадка", "Аэропорт"),
+        "sk": ("Ulica", "Rieka", "Mrakodrapy", "Pristátie", "Letisko"),
+        "sl": ("Ulica", "Reka", "Nebotičniki", "Pristanek", "Letališče"),
+        "sr": ("Улица", "Река", "Небодери", "Слетање", "Аеродром"),
+        "sv": ("Gata", "Flod", "Skyskrapor", "Landning", "Flygplats"),
+        "ta": ("தெரு", "நதி", "வானளாவிகள்", "தரையிறக்கம்", "விமான நிலையம்"),
+        "te": ("వీధి", "నది", "ఆకాశహర్మ్యాలు", "ల్యాండింగ్", "విమానాశ్రయం"),
+        "th": ("ถนน", "แม่น้ำ", "ตึกระฟ้า", "การลงจอด", "สนามบิน"),
+        "tr": ("Sokak", "Nehir", "Gökdelenler", "İniş", "Havalimanı"),
+        "uk": ("Вулиця", "Річка", "Хмарочоси", "Посадка", "Аеропорт"),
+        "ur": ("گلی", "دریا", "فلک بوس عمارتیں", "لینڈنگ", "ہوائی اڈہ"),
+        "vi": ("Đường phố", "Dòng sông", "Nhà chọc trời", "Hạ cánh", "Sân bay"),
+        "zh-Hans": ("街道", "河流", "摩天大楼", "着陆", "机场"),
+        "zh-Hant": ("街道", "河流", "摩天大樓", "降落", "機場"),
     ]
 
     /// The best match for the user's languages (Chinese script by region, Norwegian → Bokmål).
@@ -200,6 +200,7 @@ enum RainStrings {
     static var river: String { lookup(sceneNames).1 }
     static var towers: String { lookup(sceneNames).2 }
     static var landing: String { lookup(sceneNames).3 }
+    static var airport: String { lookup(sceneNames).4 }
 
     static var showClock: String { entry.0 }
     static var done: String { entry.1 }
@@ -219,8 +220,8 @@ final class RainOptionsSheet: NSObject {
     var onSceneChange: (RainScene) -> Void = { _ in }
     var onHeavyRainChange: (Bool) -> Void = { _ in }
 
-    /// One sheet per process, reused every time System Settings asks for it:
-    /// the screen saver host does not cope with a fresh window on each request.
+    /// A new sheet is made for every request (see `RainView.configureSheet`); the window is
+    /// never released on close, so the host can't end up holding a dead one.
     override init() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 160),
                           styleMask: [.titled], backing: .buffered, defer: false)
@@ -336,10 +337,12 @@ final class RainOptionsSheet: NSObject {
     }
 
     @objc private func close(_ sender: Any?) {
-        if let parent = window.sheetParent {
-            parent.endSheet(window)
-        } else {
-            window.orderOut(nil)
-        }
+        dismiss()
+    }
+
+    /// Ends the sheet however it was presented, and takes it off screen.
+    func dismiss() {
+        window.sheetParent?.endSheet(window)
+        window.orderOut(nil)
     }
 }

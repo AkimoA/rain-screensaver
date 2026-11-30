@@ -13,7 +13,7 @@ import Foundation
 import simd
 
 enum RainScene: String, CaseIterable {
-    case street, river, tokyo, towers, landing
+    case street, river, tokyo, towers, landing, airport
 
     /// Localised name; "Tokyo" is the same in every language.
     var title: String {
@@ -23,11 +23,12 @@ enum RainScene: String, CaseIterable {
         case .tokyo:  return "Tokyo"
         case .towers: return RainStrings.towers
         case .landing: return RainStrings.landing
+        case .airport: return RainStrings.airport
         }
     }
 
     /// Facades are opaque and drawn far to near (nearer buildings hide farther ones);
-    /// every other shape glows additively.
+    /// every other shape glows additively. (Airport mixes both: see `opaqueShapeCount`.)
     var opaqueShapes: Bool { self == .towers }
 
     /// Shader id and blur weights for the shape layer: (kind, sharp, soft, haze).
@@ -38,11 +39,13 @@ enum RainScene: String, CaseIterable {
         case .tokyo:  return SIMD4(2, 0.75, 0.45, 0.35)
         case .towers: return SIMD4(3, 0.70, 0.35, 0.18)
         case .landing: return SIMD4(4, 0.30, 0.70, 0.30)
+        case .airport: return SIMD4(5, 0.80, 0.25, 0.05)
         }
     }
 }
 
 /// Layout must match `ShapeInstance` in Shaders.metal.
+/// Kinds: 0 panel, 1 tube, 2 water streak, 3 facade, 4 glare, 5 solid (opaque, Airport).
 struct GPUShape {
     var a: SIMD4<Float> // p0.xy, p1.xy (glass units)
     var b: SIMD4<Float> // p2.xy, p3.xy
@@ -72,6 +75,12 @@ protocol SceneWorld: AnyObject {
     func update(dt: Float, aspect: Float)
     func writeLights(into p: UnsafeMutablePointer<GPUBokeh>, capacity: Int) -> Int
     func writeShapes(into p: UnsafeMutablePointer<GPUShape>, capacity: Int) -> Int
+    /// The first this many shapes are opaque (drawn far to near), the rest additive.
+    var opaqueShapeCount: Int { get }
+}
+
+extension SceneWorld {
+    var opaqueShapeCount: Int { 0 }
 }
 
 extension BokehField: SceneWorld {

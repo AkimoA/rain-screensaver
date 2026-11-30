@@ -30,7 +30,7 @@ struct RainUniforms {
     var k: SIMD4<Float> // parallax: glass offset (uv), glass zoom, street zoom
     var g: SIMD4<Float> // neon clock region: x, y, width, height (glass units)
     var h: SIMD4<Float> // neon clock brightness (flicker), clock enabled, heavy rain, -
-    var m: SIMD4<Float> // scene: kind (0 Street, 1 River, 2 Tokyo), shape-layer weights: sharp, soft, haze
+    var m: SIMD4<Float> // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers, 4 Landing, 5 Airport), shape-layer weights: sharp, soft, haze
 }
 
 struct GPUDrop {
@@ -200,6 +200,7 @@ final class RainRenderer {
         case .tokyo:  self.world = TokyoWorld(seed: seed64 &* 2_654_435_761)
         case .towers: self.world = TowersWorld(seed: seed64 &* 2_654_435_761)
         case .landing: self.world = LandingWorld(seed: seed64 &* 2_654_435_761)
+        case .airport: self.world = AirportWorld(seed: seed64 &* 2_654_435_761)
         }
         self.seed = Float(seed64 % 1000) / 1000.0
         var phaseRNG = RandomGenerator(seed: seed64 &* 0x9E37_79B9)
@@ -245,6 +246,7 @@ final class RainRenderer {
         let shapeCount = world.writeShapes(
             into: shapeBuffer.contents().bindMemory(to: GPUShape.self, capacity: Self.maxShapes),
             capacity: Self.maxShapes)
+        let opaqueCount = world.opaqueShapeCount
 
         var u = RainUniforms(
             a: SIMD4(aspect, time, dt, needsFogInit ? 1 : 0),
@@ -290,11 +292,20 @@ final class RainRenderer {
         if shapeCount > 0, let shapesTex, let shapesSharp, let shapesQuarter, let shapesSoft,
            let shapesEighth, let shapesHaze, let blurSharp, let blurSoft, let blurHaze {
             if let enc = beginPass(cb, shapesTex, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)) {
-                enc.setRenderPipelineState(scene.opaqueShapes ? facadePipeline : shapePipeline)
                 enc.setVertexBuffer(shapeBuffer, offset: 0, index: 0)
                 enc.setVertexBytes(&u, length: uSize, index: 1)
                 enc.setFragmentBytes(&u, length: uSize, index: 0)
-                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: shapeCount)
+                // opaque shapes first (far to near), then whatever glows on top of them
+                let opaque = scene.opaqueShapes ? shapeCount : min(opaqueCount, shapeCount)
+                if opaque > 0 {
+                    enc.setRenderPipelineState(facadePipeline)
+                    enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: opaque)
+                }
+                if shapeCount > opaque {
+                    enc.setRenderPipelineState(shapePipeline)
+                    enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4,
+                                       instanceCount: shapeCount - opaque, baseInstance: opaque)
+                }
                 enc.endEncoding()
             }
             blurSharp.encode(commandBuffer: cb, sourceTexture: shapesTex, destinationTexture: shapesSharp)
