@@ -12,34 +12,60 @@ https://github.com/user-attachments/assets/eb79b99e-a0ff-4397-a4ec-4d112a5f673c
 
 Pick a scene in **Options…**. The glass, the drops, the condensation, the rain falling outside and the neon clock are the same in all of them. Only the world behind the pane changes. Scene names are translated into your language, apart from Tokyo, which is Tokyo everywhere.
 
-**Street.** A city street at night. Cars come and go, and their headlights and taillights are mirrored in the wet asphalt. A traffic light cycles and cars brake for the red. Apartment windows turn on and off through the night, and a neon sign stutters now and then. Each run builds a new street with its own layout, horizon, lighting mood (warm sodium, cool LED, neon district or a mix) and amount of traffic. You can also put your own photos behind the glass (see below).
+### Street.
+A city street at night.
 
-**River.** The view from a high window across a river.
+ ![Street](https://github.com/mariuszostrowski/rain/blob/main/screenshots/street.jpg)
+
+Cars come and go, and their headlights and taillights are mirrored in the wet asphalt. A traffic light cycles and cars brake for the red. Apartment windows turn on and off through the night, and a neon sign stutters now and then. Each run builds a new street with its own layout, horizon, lighting mood (warm sodium, cool LED, neon district or a mix) and amount of traffic. You can also put your own photos behind the glass (see below).
+
+### River.
+The view from a high window across a river.
+
+![River](https://github.com/mariuszostrowski/rain/blob/main/screenshots/river.jpg)
+
 - The far shore has embankment lamps, a bridge with an arc of lights and a skyline of lit windows.
 - Lit boats glide slowly across the frame, with red and green navigation lights.
 - Every light is mirrored in the water as a broken, shimmering streak.
 - Rain hits the river: rings spread and fade on the surface, with tiny splashes that light up wherever they catch a reflection.
 - In front of the lights you can see the rain itself falling, as fine streaks between the window and the water.
 
-**Tokyo.** A narrow street packed with neon, seen from a first-floor window. The camera is turned towards one side of the street, left or right at random.
+### Tokyo.
+A narrow street packed with neon, seen from a first-floor window.
+
+![Tokyo](https://github.com/mariuszostrowski/rain/blob/main/screenshots/tokyo.jpg)
+
+The camera is turned towards one side of the street, left or right at random.
 - The signs come in every shape: framed boards, rings, arrows, waves, lettered banners, LED screens, vertical blade signs with columns of glyphs, lit shop fronts and a neon gate over the street with chasing bulbs.
 - Each sign has its own temperament. It may be steady, blinking, slowly pulsing, flickering in bursts or dead.
 - The wet road mirrors it all, while taxis and cars pass through and the traffic lights change.
 
-**Skyscrapers.** The view from a high floor into a dense forest of towers.
+### Skyscrapers.
+The view from a high floor into a dense forest of towers.
+
+![Skyscrapers](https://github.com/mariuszostrowski/rain/blob/main/screenshots/skyscrap.jpg)
+
 - About a hundred towers rise out of hundreds of lower blocks. Nearby buildings fill the bottom of the frame and a solid wall of distant ones runs along the horizon.
 - The walls are almost black. Only some windows are lit: warm homes, cool offices, now and then a whole office floor. Each window has its own evening and switches on or off every few minutes.
 - Some towers wear a lit crown.
 - Red aviation lights blink on the tallest roofs, each to its own rhythm.
 - Distant buildings sink into a steel-grey haze under a cool night sky with slowly drifting clouds.
 
-**Landing.** A low window just short of a runway, looking straight down it.
+### Landing.
+A low window just short of a runway, looking straight down it.
+
+![Landing](https://github.com/mariuszostrowski/rain/blob/main/screenshots/landing.jpg)
+
 - A green threshold bar glows close by and the runway edge lights fade away into the rain. A red taxiway runs off to one side, sometimes with an apron and hangars in orange floodlight beyond it, and small towns flicker on the horizon. Now and then a single lamp flashes.
 - Every 16 to 20 seconds a big, lit passenger jet comes in from behind you, passes right over the window, drops into view from the top of the screen and settles onto the runway. You can see its lit belly and wings, the tail glowing in its logo lights, a row of cabin windows, the blinking beacons and strobes.
 - After touchdown it brakes and rolls away down the runway, its landing lights washing over the wet tarmac, until it turns off and goes dark. The first one arrives a few seconds after the screen saver starts.
 - Each run picks a different airfield and viewpoint: camera height, lens, runway width, lights, taxiway, hangars and clouds.
 
-**Airport.** The view from an upper floor of the terminal, out across a wet, floodlit apron.
+### Airport.
+The view from an upper floor of the terminal, out across a wet, floodlit apron.
+
+![Airport](https://github.com/mariuszostrowski/rain/blob/main/screenshots/airport.jpg)
+
 - Two or three jets stand nose-in at their stands, seen at an angle: lit cabin windows, the cockpit, navigation and tail lights, and logo lights on fins in airline colours. Now and then one starts its engines and its red beacons begin to flash, or shuts them down again.
 - Floodlight masts, in warm sodium, cool LED or a mix of both, throw pools of light on the wet concrete and long, shimmering reflections.
 - Tugs, baggage trains and service vans crawl about with rotating amber beacons. Every so often a jet taxis past further out, its taxi light blazing.
