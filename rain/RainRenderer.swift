@@ -58,6 +58,7 @@ final class RainRenderer {
     private let scenePipeline: MTLRenderPipelineState
     private let bokehPipeline: MTLRenderPipelineState
     private let shapePipeline: MTLRenderPipelineState
+    private let facadePipeline: MTLRenderPipelineState
     private let dropPipeline: MTLRenderPipelineState
     private let fogPipeline: MTLRenderPipelineState
     private let compositePipeline: MTLRenderPipelineState
@@ -128,11 +129,12 @@ final class RainRenderer {
             return nil
         }
 
-        let sceneP, bokehP, shapeP, drop, fog, composite: MTLRenderPipelineState
+        let sceneP, bokehP, shapeP, facadeP, drop, fog, composite: MTLRenderPipelineState
         do {
             sceneP = try Self.pipeline(device, library, "fullscreenVertex", "sceneFragment", .rgba16Float, additive: false)
             bokehP = try Self.pipeline(device, library, "bokehVertex", "bokehFragment", .rgba16Float, additive: true)
             shapeP = try Self.pipeline(device, library, "shapeVertex", "shapeFragment", .rgba16Float, additive: true)
+            facadeP = try Self.pipeline(device, library, "shapeVertex", "shapeFragment", .rgba16Float, additive: false)
             drop = try Self.pipeline(device, library, "dropVertex", "dropFragment", .rg16Float, additive: true)
             fog = try Self.pipeline(device, library, "fullscreenVertex", "fogFragment", .rg16Float, additive: false)
             composite = try Self.pipeline(device, library, "fullscreenVertex", "compositeFragment", layer.pixelFormat, additive: false)
@@ -175,6 +177,7 @@ final class RainRenderer {
         self.scenePipeline = sceneP
         self.bokehPipeline = bokehP
         self.shapePipeline = shapeP
+        self.facadePipeline = facadeP
         self.dropPipeline = drop
         self.fogPipeline = fog
         self.compositePipeline = composite
@@ -195,6 +198,7 @@ final class RainRenderer {
         case .street: self.world = BokehField(seed: seed64 &* 2_654_435_761)
         case .river:  self.world = RiverWorld(seed: seed64 &* 2_654_435_761)
         case .tokyo:  self.world = TokyoWorld(seed: seed64 &* 2_654_435_761)
+        case .towers: self.world = TowersWorld(seed: seed64 &* 2_654_435_761)
         }
         self.seed = Float(seed64 % 1000) / 1000.0
         var phaseRNG = RandomGenerator(seed: seed64 &* 0x9E37_79B9)
@@ -285,7 +289,7 @@ final class RainRenderer {
         if shapeCount > 0, let shapesTex, let shapesSharp, let shapesQuarter, let shapesSoft,
            let shapesEighth, let shapesHaze, let blurSharp, let blurSoft, let blurHaze {
             if let enc = beginPass(cb, shapesTex, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)) {
-                enc.setRenderPipelineState(shapePipeline)
+                enc.setRenderPipelineState(scene.opaqueShapes ? facadePipeline : shapePipeline)
                 enc.setVertexBuffer(shapeBuffer, offset: 0, index: 0)
                 enc.setVertexBytes(&u, length: uSize, index: 1)
                 enc.setFragmentBytes(&u, length: uSize, index: 0)

@@ -125,6 +125,81 @@ enum RainStrings {
         return table["en"]!
     }
 
+    /// [language: (Street, River, Skyscrapers)] — "Tokyo" stays the same everywhere.
+    private static let sceneNames: [String: (String, String, String)] = [
+        "ar": ("الشارع", "النهر", "ناطحات السحاب"),
+        "bg": ("Улица", "Река", "Небостъргачи"),
+        "bn": ("রাস্তা", "নদী", "গগনচুম্বী"),
+        "ca": ("Carrer", "Riu", "Gratacels"),
+        "cs": ("Ulice", "Řeka", "Mrakodrapy"),
+        "da": ("Gade", "Flod", "Skyskrabere"),
+        "de": ("Straße", "Fluss", "Wolkenkratzer"),
+        "el": ("Δρόμος", "Ποτάμι", "Ουρανοξύστες"),
+        "en": ("Street", "River", "Skyscrapers"),
+        "es": ("Calle", "Río", "Rascacielos"),
+        "et": ("Tänav", "Jõgi", "Pilvelõhkujad"),
+        "fi": ("Katu", "Joki", "Pilvenpiirtäjät"),
+        "fr": ("Rue", "Rivière", "Gratte-ciel"),
+        "gu": ("શેરી", "નદી", "ગગનચુંબી ઇમારતો"),
+        "he": ("רחוב", "נהר", "גורדי שחקים"),
+        "hi": ("सड़क", "नदी", "गगनचुंबी इमारतें"),
+        "hr": ("Ulica", "Rijeka", "Neboderi"),
+        "hu": ("Utca", "Folyó", "Felhőkarcolók"),
+        "id": ("Jalan", "Sungai", "Gedung pencakar langit"),
+        "it": ("Strada", "Fiume", "Grattacieli"),
+        "ja": ("通り", "川", "高層ビル"),
+        "kk": ("Көше", "Өзен", "Зәулім ғимараттар"),
+        "kn": ("ರಸ್ತೆ", "ನದಿ", "ಗಗನಚುಂಬಿ ಕಟ್ಟಡಗಳು"),
+        "ko": ("거리", "강", "고층 빌딩"),
+        "lt": ("Gatvė", "Upė", "Dangoraižiai"),
+        "lv": ("Iela", "Upe", "Debesskrāpji"),
+        "ml": ("തെരുവ്", "നദി", "അംബരചുംബികൾ"),
+        "mr": ("रस्ता", "नदी", "गगनचुंबी इमारती"),
+        "ms": ("Jalan", "Sungai", "Pencakar langit"),
+        "nb": ("Gate", "Elv", "Skyskrapere"),
+        "nl": ("Straat", "Rivier", "Wolkenkrabbers"),
+        "or": ("ରାସ୍ତା", "ନଦୀ", "ଗଗନଚୁମ୍ବୀ ଅଟ୍ଟାଳିକା"),
+        "pa": ("ਗਲੀ", "ਨਦੀ", "ਗਗਨਚੁੰਬੀ ਇਮਾਰਤਾਂ"),
+        "pl": ("Ulica", "Rzeka", "Wieżowce"),
+        "pt": ("Rua", "Rio", "Arranha-céus"),
+        "ro": ("Stradă", "Râu", "Zgârie-nori"),
+        "ru": ("Улица", "Река", "Небоскрёбы"),
+        "sk": ("Ulica", "Rieka", "Mrakodrapy"),
+        "sl": ("Ulica", "Reka", "Nebotičniki"),
+        "sr": ("Улица", "Река", "Небодери"),
+        "sv": ("Gata", "Flod", "Skyskrapor"),
+        "ta": ("தெரு", "நதி", "வானளாவிகள்"),
+        "te": ("వీధి", "నది", "ఆకాశహర్మ్యాలు"),
+        "th": ("ถนน", "แม่น้ำ", "ตึกระฟ้า"),
+        "tr": ("Sokak", "Nehir", "Gökdelenler"),
+        "uk": ("Вулиця", "Річка", "Хмарочоси"),
+        "ur": ("گلی", "دریا", "فلک بوس عمارتیں"),
+        "vi": ("Đường phố", "Dòng sông", "Nhà chọc trời"),
+        "zh-Hans": ("街道", "河流", "摩天大楼"),
+        "zh-Hant": ("街道", "河流", "摩天大樓"),
+    ]
+
+    /// The best match for the user's languages (Chinese script by region, Norwegian → Bokmål).
+    private static func lookup<T>(_ t: [String: T]) -> T {
+        for id in Locale.preferredLanguages {
+            let locale = Locale(identifier: id)
+            let language = locale.language.languageCode?.identifier ?? id
+            if language == "zh" {
+                let script = locale.language.script?.identifier
+                let region = locale.region?.identifier
+                let traditional = script == "Hant" || (script == nil && ["TW", "HK", "MO"].contains(region ?? ""))
+                if let e = t[traditional ? "zh-Hant" : "zh-Hans"] { return e }
+            }
+            if language == "no" || language == "nn", let e = t["nb"] { return e }
+            if let e = t[language] { return e }
+        }
+        return t["en"]!
+    }
+
+    static var street: String { lookup(sceneNames).0 }
+    static var river: String { lookup(sceneNames).1 }
+    static var towers: String { lookup(sceneNames).2 }
+
     static var showClock: String { entry.0 }
     static var done: String { entry.1 }
     static var scene: String { entry.2 }

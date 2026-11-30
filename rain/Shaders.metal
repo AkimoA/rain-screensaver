@@ -20,7 +20,7 @@ struct Uniforms {
     float4 k; // parallax: glass offset (uv), glass zoom, street zoom
     float4 g; // neon clock region: x, y, width, height (glass units)
     float4 h; // neon clock brightness (flicker), clock enabled, heavy rain, -
-    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo), shape-layer weights: sharp, soft, haze
+    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers), shape-layer weights: sharp, soft, haze
 };
 struct DropInstance  { float4 a; float4 b; }; // a: x, y, radius, stretch
 struct BokehInstance { float4 a; float4 b; }; // a: x, y, radius, intensity | b: rgb, seed
@@ -190,6 +190,23 @@ float3 tokyoBackground(float2 g, float4 P) {
     return col * (1.0 - road * 0.3) + road * float3(0.004, 0.004, 0.007);
 }
 
+// Skyscrapers: a cool night sky with a steel-grey city glow and slow clouds.
+// Below the horizon there is only the dark gap between buildings (the facades
+// themselves fill the view).
+float3 towersBackground(float2 g, float t, float4 P) {
+    float hz = P.y;
+    float y = g.y;
+    float up = saturate((hz - y) / hz);
+    float3 col = float3(0.005, 0.008, 0.020) * (0.6 + 0.4 * up)
+               + float3(0.030, 0.036, 0.052) * exp(-abs(y - hz) * 5.0)
+               + float3(0.020, 0.013, 0.008) * exp(-abs(y - hz) * 18.0);
+    float clouds = smoothstep(0.45, 0.75, fbm(float2(g.x * 1.6 + 3.0 + t * 0.004, y * 5.0 + 1.0), 4))
+                 * exp(-max(hz - y, 0.0) * 4.0) * step(y, hz);
+    col += clouds * float3(0.022, 0.025, 0.034);
+    float below = smoothstep(hz - 0.002, hz + 0.02, y);
+    return mix(col, float3(0.004, 0.005, 0.008) + float3(0.012, 0.014, 0.020) * exp(-(y - hz) * 12.0), below);
+}
+
 float3 photoSample(texture2d<float> photo, sampler s, float2 uv, float viewAspect, float photoAspect) {
     float2 p = uv - 0.5;
     if (viewAspect > photoAspect) p.y *= photoAspect / viewAspect;
@@ -241,8 +258,10 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
         col = U.c.y > 0.5 ? photoSample(photo, s, uvS, aspect, U.c.x) * U.c.z : proceduralStreet(g, aspect, U.e);
     } else if (kind < 1.5) {
         col = riverBackground(g, t, U.e);
-    } else {
+    } else if (kind < 2.5) {
         col = tokyoBackground(g, U.e);
+    } else {
+        col = towersBackground(g, t, U.e);
     }
 
     // neon tubes, panels and reflection streaks, out of focus at three radii
@@ -256,6 +275,11 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
             // the rain-stirred surface breaks the reflections up
             layer *= mix(1.0, 0.65 + 0.7 * vnoise(float2(g.x * 180.0, g.y * 900.0 + t * 2.0)), water);
             col += rainRings(g, aspect, t, hz, U.h.z) * (soft * 2.4 + 0.004);
+        }
+        if (kind > 2.5) {
+            // building silhouettes (alpha of the facade layer) hide the sky and the city behind them
+            float cover = saturate(shapesSharp.sample(s, in.uv).a);
+            col = mix(col, float3(0.002, 0.003, 0.005), cover);
         }
         col += layer;
     }
@@ -374,10 +398,48 @@ vertex ShapeVOut shapeVertex(uint vid [[vertex_id]],
     return o;
 }
 
+float3 crownColor(float i) {   // must match TowersWorld.crownColors
+    if (i < 1.5) return float3(1.0, 0.85, 0.55);
+    if (i < 2.5) return float3(0.6, 0.8, 1.0);
+    if (i < 3.5) return float3(1.0, 1.0, 1.0);
+    if (i < 4.5) return float3(0.3, 0.6, 1.0);
+    return float3(1.0, 0.3, 0.5);
+}
+
+// A skyscraper facade: a grid of windows, some lit (warm homes, cool offices,
+// whole lit office floors), switching on and off over minutes; a lit crown on top.
+// color = (seed, share of lit windows, share of lit office floors, brightness),
+// info  = (3 + haze/2, columns, floors, crown colour index or 0).
+float4 facadeColor(ShapeVOut in, float t) {
+    float haze = (in.info.x - 3.0) * 2.0;
+    float cols = in.info.y, floors = in.info.z, crown = in.info.w;
+    float seed = in.color.x, pLit = in.color.y, office = in.color.z, bright = in.color.w;
+    float2 c = float2(in.uv.x * cols, (1.0 - in.uv.y) * floors);
+    float2 i = floor(c), fr = fract(c);
+    float win = smoothstep(0.12, 0.2, fr.x) * (1.0 - smoothstep(0.8, 0.88, fr.x))
+              * smoothstep(0.18, 0.28, fr.y) * (1.0 - smoothstep(0.75, 0.85, fr.y));
+    bool litFloor = hash12(float2(i.y * 1.7 + seed, seed * 3.1)) < office;
+    float period = 60.0 + 180.0 * hash12(i + seed * 0.37);              // each window has its own evening
+    float epoch = floor((t + period * hash12(i * 1.9 + seed)) / period);
+    float hw = hash12(float2(i.x * 3.1 + seed * 7.0 + epoch * 13.7, i.y * 1.3 + seed));
+    float lit = litFloor ? step(hw, 0.92) : step(hw, pLit);
+    float tint = hash12(float2(i.x + seed * 2.0, i.y * 2.3));
+    float3 col = (litFloor || tint < 0.35) ? float3(0.80, 0.90, 1.0)
+               : (tint > 0.93 ? float3(0.75, 1.0, 0.85) : float3(1.0, 0.76, 0.48));
+    float level = 0.55 + 0.45 * hash12(float2(i.x * 0.7 + 3.0, i.y * 0.9 + seed * 5.0));
+    float3 e = win * lit * level * col * bright;
+    if (crown > 0.5 && c.y > floors - 3.2) e += crownColor(crown) * bright * 0.9;
+    // dark glass catching a trace of the city glow, and a little distance haze
+    e += float3(0.010, 0.011, 0.016) * (1.0 - in.uv.y) * 0.25 * (1.0 - haze)
+       + float3(0.016, 0.018, 0.026) * haze * 0.35;
+    return float4(e, 1.0);
+}
+
 fragment float4 shapeFragment(ShapeVOut in [[stage_in]], constant Uniforms& U [[buffer(0)]]) {
     float kind = in.info.x;
     float pattern = in.info.z;
     float t = U.a.y;
+    if (kind > 2.5) return facadeColor(in, t);
     float m = 1.0;
     if (kind > 0.5 && kind < 1.5) {
         float2 pa = in.g - in.p0, ba = in.p1 - in.p0;
