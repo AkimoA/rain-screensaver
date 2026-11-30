@@ -199,6 +199,7 @@ final class RainRenderer {
         case .river:  self.world = RiverWorld(seed: seed64 &* 2_654_435_761)
         case .tokyo:  self.world = TokyoWorld(seed: seed64 &* 2_654_435_761)
         case .towers: self.world = TowersWorld(seed: seed64 &* 2_654_435_761)
+        case .landing: self.world = LandingWorld(seed: seed64 &* 2_654_435_761)
         }
         self.seed = Float(seed64 % 1000) / 1000.0
         var phaseRNG = RandomGenerator(seed: seed64 &* 0x9E37_79B9)

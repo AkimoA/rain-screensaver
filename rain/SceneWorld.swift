@@ -13,7 +13,7 @@ import Foundation
 import simd
 
 enum RainScene: String, CaseIterable {
-    case street, river, tokyo, towers
+    case street, river, tokyo, towers, landing
 
     /// Localised name; "Tokyo" is the same in every language.
     var title: String {
@@ -22,6 +22,7 @@ enum RainScene: String, CaseIterable {
         case .river:  return RainStrings.river
         case .tokyo:  return "Tokyo"
         case .towers: return RainStrings.towers
+        case .landing: return RainStrings.landing
         }
     }
 
@@ -36,6 +37,7 @@ enum RainScene: String, CaseIterable {
         case .river:  return SIMD4(1, 0.20, 0.90, 0.15)
         case .tokyo:  return SIMD4(2, 0.75, 0.45, 0.35)
         case .towers: return SIMD4(3, 0.70, 0.35, 0.18)
+        case .landing: return SIMD4(4, 0.30, 0.70, 0.30)
         }
     }
 }
@@ -45,7 +47,7 @@ struct GPUShape {
     var a: SIMD4<Float> // p0.xy, p1.xy (glass units)
     var b: SIMD4<Float> // p2.xy, p3.xy
     var c: SIMD4<Float> // rgb, intensity
-    var d: SIMD4<Float> // kind (0 panel, 1 tube, 2 water streak, 3 facade), width, pattern, reflection
+    var d: SIMD4<Float> // kind (0 panel, 1 tube, 2 water streak, 3 facade, 4 glare), width, pattern, reflection
 
     static func tube(_ p0: SIMD2<Float>, _ p1: SIMD2<Float>, width: Float,
                      color: SIMD3<Float>, intensity: Float, reflection: Bool = false) -> GPUShape {

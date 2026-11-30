@@ -17,18 +17,23 @@ final class RainView: ScreenSaverView {
     private static let instances = NSHashTable<RainView>.weakObjects()
 
     /// One activation spans every display: all screens started within a few seconds
-    /// share the seed, so they show the same randomly built scene.
+    /// of the first one share the seed, so they show the same randomly built scene.
+    /// The window is fixed from the first screen's start — it must not slide, or a
+    /// long-lived host process would keep handing out the same seed forever.
     private static var sharedSeed: UInt64 = 0
-    private static var sharedSeedTime: CFTimeInterval = -1_000
+    private static var sharedSeedStart: CFTimeInterval = -1_000
 
     private static func activationSeed() -> UInt64 {
         let now = CACurrentMediaTime()
-        if now - sharedSeedTime > 4 {
-            sharedSeed = UInt64(Date().timeIntervalSinceReferenceDate * 1000) | 1
+        if now - sharedSeedStart > 3 {
+            sharedSeed = UInt64.random(in: 1...UInt64.max)
+            sharedSeedStart = now
         }
-        sharedSeedTime = now
         return sharedSeed
     }
+
+    /// This run's seed, taken once when the run starts.
+    private var runSeed: UInt64?
 
     /// The display this view is on (nil while it is not in a window yet).
     private var displayID: UInt32? {
@@ -120,6 +125,7 @@ final class RainView: ScreenSaverView {
         }
         halted = false
         lastTimestamp = 0
+        runSeed = isPreview ? UInt64.random(in: 1...UInt64.max) : Self.activationSeed()
         ensureRenderer()
     }
 
@@ -146,7 +152,7 @@ final class RainView: ScreenSaverView {
                                 bundle: Bundle(for: RainView.self),
                                 isPreview: isPreview,
                                 scene: RainOptions.scene,
-                                worldSeed: isPreview ? nil : Self.activationSeed())
+                                worldSeed: runSeed ?? UInt64.random(in: 1...UInt64.max))
         renderer?.clockEnabled = RainOptions.showClock
         renderer?.heavyRain = RainOptions.heavyRain
     }
@@ -155,6 +161,7 @@ final class RainView: ScreenSaverView {
     private func shutDown() {
         halted = true
         renderer = nil
+        runSeed = nil
     }
 
     @objc private func screenSaverWillStop(_ note: Notification) {

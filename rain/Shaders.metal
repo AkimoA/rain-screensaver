@@ -20,7 +20,7 @@ struct Uniforms {
     float4 k; // parallax: glass offset (uv), glass zoom, street zoom
     float4 g; // neon clock region: x, y, width, height (glass units)
     float4 h; // neon clock brightness (flicker), clock enabled, heavy rain, -
-    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers), shape-layer weights: sharp, soft, haze
+    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers, 4 Landing), shape-layer weights: sharp, soft, haze
 };
 struct DropInstance  { float4 a; float4 b; }; // a: x, y, radius, stretch
 struct BokehInstance { float4 a; float4 b; }; // a: x, y, radius, intensity | b: rgb, seed
@@ -207,6 +207,20 @@ float3 towersBackground(float2 g, float t, float4 P) {
     return mix(col, float3(0.004, 0.005, 0.008) + float3(0.012, 0.014, 0.020) * exp(-(y - hz) * 12.0), below);
 }
 
+// Landing: low cloud lit from below by the city and the airfield, a dark, wet field.
+float3 landingBackground(float2 g, float t, float4 P) {
+    float hz = P.x;
+    float y = g.y;
+    float clouds = fbm(float2(g.x * 1.2 + 3.0 + P.y + t * 0.003, y * 3.5 + 2.0 + P.y * 0.37), 5);
+    float up = saturate((hz - y) / hz);
+    float3 col = float3(0.004, 0.005, 0.009) * (0.5 + 0.5 * up)
+               + float3(0.045, 0.032, 0.025) * exp(-max(hz - y, 0.0) * 4.0) * (0.5 + 0.8 * clouds) * step(y, hz);
+    float field = smoothstep(hz - 0.003, hz + 0.01, y);
+    float wet = 0.6 + 0.4 * fbm(float2(g.x * 6.0, y * 40.0), 3);
+    float3 ground = float3(0.003, 0.004, 0.005) + float3(0.016, 0.013, 0.012) * exp(-(y - hz) * 7.0) * wet;
+    return mix(col, ground, field);
+}
+
 float3 photoSample(texture2d<float> photo, sampler s, float2 uv, float viewAspect, float photoAspect) {
     float2 p = uv - 0.5;
     if (viewAspect > photoAspect) p.y *= photoAspect / viewAspect;
@@ -260,8 +274,10 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
         col = riverBackground(g, t, U.e);
     } else if (kind < 2.5) {
         col = tokyoBackground(g, U.e);
-    } else {
+    } else if (kind < 3.5) {
         col = towersBackground(g, t, U.e);
+    } else {
+        col = landingBackground(g, t, U.e);
     }
 
     // neon tubes, panels and reflection streaks, out of focus at three radii
@@ -276,7 +292,7 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
             layer *= mix(1.0, 0.65 + 0.7 * vnoise(float2(g.x * 180.0, g.y * 900.0 + t * 2.0)), water);
             col += rainRings(g, aspect, t, hz, U.h.z) * (soft * 2.4 + 0.004);
         }
-        if (kind > 2.5) {
+        if (kind > 2.5 && kind < 3.5) {
             // building silhouettes (alpha of the facade layer) hide the sky and the city behind them
             float cover = saturate(shapesSharp.sample(s, in.uv).a);
             col = mix(col, float3(0.002, 0.003, 0.005), cover);
@@ -439,7 +455,11 @@ fragment float4 shapeFragment(ShapeVOut in [[stage_in]], constant Uniforms& U [[
     float kind = in.info.x;
     float pattern = in.info.z;
     float t = U.a.y;
-    if (kind > 2.5) return facadeColor(in, t);
+    if (kind > 2.5 && kind < 3.5) return facadeColor(in, t);
+    if (kind > 3.5) {                          // soft glare: landing lights in the rain
+        float2 d = (in.uv - 0.5) * 2.0;
+        return float4(in.color.rgb * in.color.a * exp(-dot(d, d) * 3.0), 1.0);
+    }
     float m = 1.0;
     if (kind > 0.5 && kind < 1.5) {
         float2 pa = in.g - in.p0, ba = in.p1 - in.p0;
