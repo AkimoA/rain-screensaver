@@ -308,7 +308,7 @@ final class RainOptionsSheet: NSObject {
         window.setContentSize(NSSize(width: max(size.width, 340), height: max(size.height, 150)))
     }
 
-    private static let projectURL = URL(string: "https://github.com/mariuszostrowski/rain")!
+    private static let projectURL = URL(string: "https://mariuszostrowski.com/rain")!
 
     @objc private func openProjectPage(_ sender: Any?) {
         NSWorkspace.shared.open(Self.projectURL)
