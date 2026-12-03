@@ -37,7 +37,7 @@ enum RainScene: String, CaseIterable {
         case .street: return SIMD4(0, 0, 0, 0)
         case .river:  return SIMD4(1, 0.20, 0.90, 0.15)
         case .tokyo:  return SIMD4(2, 0.75, 0.45, 0.35)
-        case .towers: return SIMD4(3, 0.70, 0.35, 0.18)
+        case .towers: return SIMD4(3, 0.85, 0.22, 0.07)
         case .landing: return SIMD4(4, 0.30, 0.70, 0.30)
         case .airport: return SIMD4(5, 0.80, 0.25, 0.05)
         }

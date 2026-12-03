@@ -11,6 +11,7 @@
 
 import AppKit
 import ScreenSaver
+import os
 
 enum RainOptions {
     private static let showClockKey = "ShowClock"
@@ -208,6 +209,9 @@ enum RainStrings {
     static var heavyRain: String { entry.3 }
 }
 
+/// Diagnostics: `log stream --predicate 'subsystem == "com.mariuszostrowski.Rain"' --level debug`
+let rainLog = Logger(subsystem: "com.mariuszostrowski.Rain", category: "options")
+
 // MARK: - Options sheet
 
 final class RainOptionsSheet: NSObject {
@@ -341,8 +345,21 @@ final class RainOptionsSheet: NSObject {
     }
 
     /// Ends the sheet however it was presented, and takes it off screen.
+    ///
+    /// In the screen saver host the sheet is often not attached to any window we can see
+    /// (`sheetParent` is nil): it was begun as an application-modal sheet. Taking it off
+    /// screen without ending it leaves System Settings believing it is still open, and the
+    /// Options button then does nothing until System Settings is restarted.
     func dismiss() {
-        window.sheetParent?.endSheet(window)
+        if let parent = window.sheetParent {
+            parent.endSheet(window)
+        } else if let parent = NSApp.windows.first(where: { $0.attachedSheet === window }) {
+            parent.endSheet(window)
+        } else if window.isSheet || window.isVisible {
+            // the legacy application-modal sheet; called by selector to keep the deprecated API out of sight
+            NSApp.perform(NSSelectorFromString("endSheet:"), with: window)
+        }
         window.orderOut(nil)
+        rainLog.debug("options sheet dismissed")
     }
 }
