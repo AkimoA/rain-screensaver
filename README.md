@@ -90,7 +90,7 @@ The view from an upper floor of the terminal, out across a wet, floodlit apron.
 
 **A different night every time.** Each run builds its scene anew: a different street, a different arrangement of boats and lights on the river, a different side of a Tokyo street, a different skyline, a different airfield, a different apron.
 
-**Made for several displays.** Every display gets its own live screen saver. All displays started together share one randomly built scene, so a multi-monitor setup shows the same night on every display. The rain on each pane is its own, because identical drops side by side would look fake.
+**Made for several displays.** Every display gets its own live screen saver. All displays started together share one randomly built scene, so a multi-monitor setup shows the same night on every display. Turn on **Different view on each display** in Options and each display builds its own random take on the scene instead. The rain on each pane is its own, because identical drops side by side would look fake.
 
 ## Requirements
 
@@ -102,7 +102,7 @@ The view from an upper floor of the terminal, out across a wet, floodlit apron.
 1. Open `rain.xcodeproj` in Xcode and build (⌘B).
 2. **Product → Show Build Folder in Finder**, then double-click `Rain.saver`.
 3. Choose **Rain** in **System Settings → Screen Saver**.
-4. Optionally, click **Options…** to pick a **Scene** (Street, River, Tokyo, Skyscrapers, Landing or Airport) and turn on **Heavy rain** or **Show clock**. The options are translated into every language macOS supports. The top of the sheet shows the version and a link to this page.
+4. Optionally, click **Options…** to pick a **Scene** (Street, River, Tokyo, Skyscrapers, Landing or Airport) and turn on **Different view on each display**, **Heavy rain** or **Show clock**. The options are translated into every language macOS supports. The top of the sheet shows the version and a link to this page.
 
 When reinstalling a new build, first remove the old one (right-click it in System Settings → Delete), quit System Settings, and quit the `legacyScreenSaver` process if it's still running. macOS aggressively caches screen savers.
 

@@ -36,6 +36,18 @@ final class RainView: ScreenSaverView {
     /// This run's seed, taken once when the run starts.
     private var runSeed: UInt64?
 
+    /// The seed this view builds its world from: the activation's shared seed, so all
+    /// displays show the same scene, or — with "Different view on each display" — that
+    /// seed mixed with the display's own number, so each one gets its own random take.
+    private func worldSeed() -> UInt64 {
+        let base = runSeed ?? UInt64.random(in: 1...UInt64.max)
+        guard !isPreview, RainOptions.differentViews, let id = displayID else { return base }
+        var z = base &+ UInt64(id) &* 0x9E37_79B9_7F4A_7C15          // splitmix64 step
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return (z ^ (z >> 31)) | 1
+    }
+
     /// The display this view is on (nil while it is not in a window yet).
     private var displayID: UInt32? {
         (window?.screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
@@ -153,7 +165,7 @@ final class RainView: ScreenSaverView {
                                 bundle: Bundle(for: RainView.self),
                                 isPreview: isPreview,
                                 scene: RainOptions.scene,
-                                worldSeed: runSeed ?? UInt64.random(in: 1...UInt64.max))
+                                worldSeed: worldSeed())
         renderer?.clockEnabled = RainOptions.showClock
         renderer?.heavyRain = RainOptions.heavyRain
     }
@@ -192,6 +204,12 @@ final class RainView: ScreenSaverView {
         }
         sheet.onHeavyRainChange = { on in
             for view in RainView.instances.allObjects { view.renderer?.heavyRain = on }
+        }
+        sheet.onDifferentViewsChange = { _ in
+            for view in RainView.instances.allObjects where view.renderer != nil {
+                view.renderer = nil          // rebuilt on the next frame with its new seed
+                view.lastTimestamp = 0
+            }
         }
         sheet.onSceneChange = { _ in
             for view in RainView.instances.allObjects where view.renderer != nil {
