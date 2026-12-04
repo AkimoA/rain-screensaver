@@ -58,6 +58,10 @@ final class RainView: ScreenSaverView {
     private var lastTimestamp: CFTimeInterval = 0
     private var halted = false
 
+    /// Saving energy (on battery / Low Power Mode, with the option on): 30 fps, 75 % resolution.
+    private var economy = false
+    private var frameCount: UInt64 = 0
+
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
         commonInit()
@@ -120,8 +124,10 @@ final class RainView: ScreenSaverView {
     private func updateDrawableSize() {
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
         metalLayer.contentsScale = scale
-        metalLayer.drawableSize = CGSize(width: max(1, bounds.width * scale),
-                                         height: max(1, bounds.height * scale))
+        // saving energy: fewer pixels, and the layer scales them up to fill the display
+        let k = economy ? PowerState.economyScale : 1
+        metalLayer.drawableSize = CGSize(width: max(1, (bounds.width * scale * k).rounded()),
+                                         height: max(1, (bounds.height * scale * k).rounded()))
     }
 
     // MARK: - Animation
@@ -149,6 +155,15 @@ final class RainView: ScreenSaverView {
 
     override func animateOneFrame() {
         guard !halted else { return }
+        if frameCount % 30 == 0 {            // twice a second is plenty (the setting is read from disk)
+            let saving = RainOptions.powerSaving && PowerState.constrained
+            if saving != economy {
+                economy = saving
+                updateDrawableSize()         // the renderer rebuilds its textures for the new size
+            }
+        }
+        frameCount &+= 1
+        if economy && frameCount % 2 == 1 { return }   // every other frame: 30 fps
         ensureRenderer()
         guard let renderer else { return }
         let now = CACurrentMediaTime()
@@ -168,6 +183,7 @@ final class RainView: ScreenSaverView {
                                 worldSeed: worldSeed())
         renderer?.clockEnabled = RainOptions.showClock
         renderer?.heavyRain = RainOptions.heavyRain
+        renderer?.stillCamera = RainOptions.stillCamera
     }
 
     /// Stops drawing and releases GPU resources; the view can be restarted later.
@@ -195,15 +211,21 @@ final class RainView: ScreenSaverView {
     /// is dismissed first and the new one kept alive here until the next request.
     override var configureSheet: NSWindow? {
         rainLog.debug("options sheet requested (previous still visible: \(Self.optionsSheet?.window.isVisible ?? false))")
-        Self.optionsSheet?.dismiss()
+        if let old = Self.optionsSheet, !old.isDismissed { old.dismiss() }
         let sheet = RainOptionsSheet()
         Self.optionsSheet = sheet
         // every live view (the thumbnail in System Settings included) reacts immediately
         sheet.onClockChange = { on in
             for view in RainView.instances.allObjects { view.renderer?.clockEnabled = on }
         }
+        sheet.onStillCameraChange = { on in
+            for view in RainView.instances.allObjects { view.renderer?.stillCamera = on }
+        }
         sheet.onHeavyRainChange = { on in
             for view in RainView.instances.allObjects { view.renderer?.heavyRain = on }
+        }
+        sheet.onPowerSavingChange = { _ in
+            PowerState.invalidate()          // takes effect on the next frame
         }
         sheet.onDifferentViewsChange = { _ in
             for view in RainView.instances.allObjects where view.renderer != nil {
