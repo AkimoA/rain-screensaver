@@ -4,6 +4,9 @@
 
 Rain is a native macOS screen saver. Drops run down a misted window pane while the night behind it, a street, a river, a neon-soaked corner of Tokyo, a forest of skyscrapers, a runway where jets come in to land, a floodlit airport apron or a traffic jam seen from the driver's seat, is a blur of headlights, lamps, windows and neon. It runs in real time in Metal. Nothing is pre-rendered and no video is looped, so it never shows the same thing twice.
 
+### Do you want the Windows version?
+Go to wards999 repository - https://github.com/wards999/rain-windows
+
 https://github.com/user-attachments/assets/1ae42c4f-cede-4613-9cfa-1e23ab27f5ca
 
 https://github.com/user-attachments/assets/eb79b99e-a0ff-4397-a4ec-4d112a5f673c
