@@ -58,4 +58,7 @@ if [[ "${1:-}" == install ]]; then
   rm -rf ~/Library/Screen\ Savers/Rain.saver
   cp -R build/Rain.saver ~/Library/Screen\ Savers/
   echo "Installed to ~/Library/Screen Savers/Rain.saver"
+  # macOS keeps the previous build loaded in its screen saver engine; restart it (it comes back on demand)
+  killall legacyScreenSaver 2>/dev/null && echo "Restarted legacyScreenSaver" || true
+  echo "Quit and reopen System Settings if it is open."
 fi

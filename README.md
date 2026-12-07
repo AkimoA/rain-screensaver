@@ -123,13 +123,13 @@ If you only have the Command Line Tools (`xcode-select --install`), build from T
 
 ```sh
 ./build.sh            # builds build/Rain.saver (universal: Apple silicon + Intel)
-./build.sh install    # also copies it to ~/Library/Screen Savers
+./build.sh install    # also copies it to ~/Library/Screen Savers and restarts legacyScreenSaver
 ```
 
-Then choose **Rain** in **System Settings → Screen Saver**. After reinstalling, run `killall legacyScreenSaver` so macOS loads the new build.
+Then choose **Rain** in **System Settings → Screen Saver**. `install` also restarts `legacyScreenSaver`, so macOS loads the new build; if System Settings is open, quit and reopen it.
 
 Differences from an Xcode build:
-- The Command Line Tools have no Metal compiler, so `Shaders.metal` ships as source and is compiled when the screen saver starts. This adds a moment to startup.
+- The Command Line Tools have no Metal compiler, so `Shaders.metal` ships as source and is compiled the first time the screen saver starts (once per process). This adds a moment to that first start.
 - The bundle is ad-hoc signed, which is fine on your own Mac. If macOS refuses to open it, right-click `Rain.saver` in Finder and choose **Open** once.
 
 ## Your own street

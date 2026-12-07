@@ -137,20 +137,7 @@ final class RainRenderer {
               let queue = device.makeCommandQueue() else { return nil }
         layer.device = device
 
-        let library: MTLLibrary
-        do {
-            library = try device.makeDefaultLibrary(bundle: bundle)
-        } catch {
-            // No precompiled default.metallib (e.g. built without Xcode's Metal
-            // toolchain): compile the shipped shader source at runtime instead.
-            guard let url = bundle.url(forResource: "Shaders", withExtension: "metal"),
-                  let source = try? String(contentsOf: url, encoding: .utf8),
-                  let compiled = try? device.makeLibrary(source: source, options: nil) else {
-                NSLog("RainGlass: cannot load Metal library: \(error)")
-                return nil
-            }
-            library = compiled
-        }
+        guard let library = Self.shaderLibrary(device: device, bundle: bundle) else { return nil }
 
         let sceneP, bokehP, shapeP, facadeP, drop, fog, composite, paneP: MTLRenderPipelineState
         do {
@@ -503,6 +490,32 @@ final class RainRenderer {
         d.usage = usage
         d.storageMode = .private
         return device.makeTexture(descriptor: d)
+    }
+
+    /// Shaders compiled from source, per GPU, kept for the life of the process: a renderer is
+    /// made for every run and every scene change, and compiling them each time would stall it.
+    private static var compiledLibraries: [UInt64: MTLLibrary] = [:]
+
+    /// The precompiled default.metallib (Xcode builds) or, without one (build.sh: the Command
+    /// Line Tools have no Metal compiler), the shipped Shaders.metal compiled at runtime, once.
+    private static func shaderLibrary(device: MTLDevice, bundle: Bundle) -> MTLLibrary? {
+        if let library = try? device.makeDefaultLibrary(bundle: bundle) { return library }
+        if let library = compiledLibraries[device.registryID] { return library }
+        guard let url = bundle.url(forResource: "Shaders", withExtension: "metal") else {
+            NSLog("RainGlass: no Metal library and no Shaders.metal in the bundle")
+            return nil
+        }
+        do {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            let start = CACurrentMediaTime()
+            let library = try device.makeLibrary(source: source, options: nil)
+            NSLog("RainGlass: compiled Shaders.metal at runtime in %.0f ms", (CACurrentMediaTime() - start) * 1000)
+            compiledLibraries[device.registryID] = library
+            return library
+        } catch {
+            NSLog("RainGlass: cannot compile Shaders.metal: \(error)")   // the compiler's message, with line numbers
+            return nil
+        }
     }
 
     private static func pipeline(_ device: MTLDevice, _ lib: MTLLibrary, _ v: String, _ f: String,
