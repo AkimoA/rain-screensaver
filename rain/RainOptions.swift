@@ -301,9 +301,7 @@ final class RainOptionsSheet: NSObject {
     private let stillToggle = NSSwitch()
     private let scenes = NSPopUpButton(frame: .zero, pullsDown: false)
     var onClockChange: (Bool) -> Void = { _ in }
-    var onSceneChange: (RainScene) -> Void = { _ in }
     var onHeavyRainChange: (Bool) -> Void = { _ in }
-    var onDifferentViewsChange: (Bool) -> Void = { _ in }
     var onPowerSavingChange: (Bool) -> Void = { _ in }
     var onStillCameraChange: (Bool) -> Void = { _ in }
 
@@ -444,7 +442,6 @@ final class RainOptionsSheet: NSObject {
     @objc private func viewsToggled(_ sender: NSSwitch) {
         let on = sender.state == .on
         RainOptions.differentViews = on
-        onDifferentViewsChange(on)
     }
 
     @objc private func toggled(_ sender: NSSwitch) {
@@ -457,7 +454,6 @@ final class RainOptionsSheet: NSObject {
         let i = max(0, sender.indexOfSelectedItem)
         let scene = RainScene.allCases[min(i, RainScene.allCases.count - 1)]
         RainOptions.scene = scene
-        onSceneChange(scene)
     }
 
     @objc private func close(_ sender: Any?) {

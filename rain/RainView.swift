@@ -255,9 +255,8 @@ final class RainView: ScreenSaverView {
     }
 
     private func applyOptionsChange(_ key: String) {
-        rainLog.debug("options changed: \(key, privacy: .public)")
         RainOptions.refresh()
-        rainLog.debug("options now: scene=\(RainOptions.scene.rawValue, privacy: .public) clock=\(RainOptions.showClock)")
+        rainLog.debug("options changed: \(key, privacy: .public) (scene now \(RainOptions.scene.rawValue, privacy: .public))")
         switch key {
         case RainOptionKey.showClock:
             renderer?.clockEnabled = RainOptions.showClock
@@ -267,16 +266,14 @@ final class RainView: ScreenSaverView {
             renderer?.stillCamera = RainOptions.stillCamera
         case RainOptionKey.scene, RainOptionKey.differentViews:
             // These change which world is built, so the next frame starts a new renderer.
+            // (This process's own change arrives here too: the sheet doesn't rebuild anything itself.)
+            guard renderer != nil else { return }
             renderer = nil
             lastTimestamp = 0
         case RainOptionKey.powerSaving:
             PowerState.invalidate()
         default:
-            renderer?.clockEnabled = RainOptions.showClock
-            renderer?.heavyRain = RainOptions.heavyRain
-            renderer?.stillCamera = RainOptions.stillCamera
-            renderer = nil
-            lastTimestamp = 0
+            break                            // every key above is handled; nothing else is posted
         }
     }
 
@@ -301,7 +298,8 @@ final class RainView: ScreenSaverView {
         if let old = Self.optionsSheet, !old.isDismissed { old.dismiss() }
         let sheet = RainOptionsSheet()
         Self.optionsSheet = sheet
-        // every live view (the thumbnail in System Settings included) reacts immediately
+        // every live view in this process (the thumbnail in System Settings included) reacts
+        // immediately; other processes follow through the option's notification
         sheet.onClockChange = { on in
             for view in RainView.instances.allObjects { view.renderer?.clockEnabled = on }
         }
@@ -314,18 +312,9 @@ final class RainView: ScreenSaverView {
         sheet.onPowerSavingChange = { _ in
             PowerState.invalidate()          // takes effect on the next frame
         }
-        sheet.onDifferentViewsChange = { _ in
-            for view in RainView.instances.allObjects where view.renderer != nil {
-                view.renderer = nil          // rebuilt on the next frame with its new seed
-                view.lastTimestamp = 0
-            }
-        }
-        sheet.onSceneChange = { _ in
-            for view in RainView.instances.allObjects where view.renderer != nil {
-                view.renderer = nil          // rebuilt with the new scene on the next frame
-                view.lastTimestamp = 0
-            }
-        }
+        // Scene and "different view on each display" rebuild the world: that is left to the
+        // option's notification (see applyOptionsChange), which reaches every process, this
+        // one included, so doing it here as well would rebuild twice.
         return sheet.window
     }
 }
