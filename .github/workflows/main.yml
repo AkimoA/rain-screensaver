@@ -1,7 +1,11 @@
-name: build
-on: [push, workflow_dispatch]
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
 jobs:
-  build:
+  release:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -11,7 +15,7 @@ jobs:
         run: |
           codesign --verify --deep --strict build/Rain.saver
           ditto -c -k --keepParent build/Rain.saver Rain.saver.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Rain-saver
-          path: Rain.saver.zip
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Rain.saver.zip --generate-notes
