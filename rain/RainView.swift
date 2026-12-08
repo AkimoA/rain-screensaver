@@ -281,6 +281,9 @@ final class RainView: ScreenSaverView {
         // The small thumbnail in System Settings keeps running.
         guard !isPreview else { return }
         shutDown()
+        // macOS 14+ (incl. 26): legacyScreenSaver may not terminate on its own,
+        // so exit after a short delay (same workaround as RedPill's MatrixView).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { exit(0) }
     }
 
     // MARK: - Options
