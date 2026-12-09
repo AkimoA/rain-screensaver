@@ -20,7 +20,7 @@ struct Uniforms {
     float4 k; // parallax: glass offset (uv), glass zoom, street zoom
     float4 g; // neon clock region: x, y, width, height (glass units)
     float4 h; // neon clock brightness (flicker), clock enabled, heavy rain, drop squash (raked pane)
-    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers, 4 Landing, 5 Airport, 6 Traffic), shape-layer weights: sharp, soft, haze
+    float4 m; // scene: kind (0 Street, 1 River, 2 Tokyo, 3 Skyscrapers, 4 Landing, 5 Airport, 6 Traffic, 7 Christmas), shape-layer weights: sharp, soft, haze
 };
 struct DropInstance  { float4 a; float4 b; }; // a: x, y, radius, stretch
 struct BokehInstance { float4 a; float4 b; }; // a: x, y, radius, intensity | b: rgb, seed
@@ -237,6 +237,21 @@ float3 airportBackground(float2 g, float t, float4 P) {
     return mix(sky, ground, field);
 }
 
+// Christmas: low snow cloud lit orange-violet by the town, snow on the square's cobbles,
+// trodden darker along the walking lines. P = (horizon, seed, -, -).
+float3 christmasBackground(float2 g, float t, float4 P) {
+    float hz = P.x, seed = P.y;
+    float y = g.y;
+    float up = saturate((hz - y) / hz);
+    float3 sky = (float3(0.050, 0.036, 0.040) * pow(1.0 - up, 1.5) + float3(0.012, 0.010, 0.018))
+               * (0.85 + 0.3 * vnoise(float2(g.x * 2.5 + seed + t * 0.004, y * 4.0)));
+    float ground = saturate((y - hz + 0.02) / 0.02);
+    float near = saturate((y - hz) / (1.0 - hz));
+    float trod = vnoise(float2(g.x * 3.0 + seed, y * 12.0)) * 0.5 + vnoise(float2(g.x * 11.0, y * 40.0 + seed)) * 0.5;
+    float3 snow = float3(0.050, 0.050, 0.064) * (0.75 + 0.6 * near) * (0.75 + 0.35 * trod);
+    return mix(sky, snow, ground);
+}
+
 // Traffic: a three-lane street seen from the driver's seat, and the same street behind us
 // in the rear-view mirror. Camera constants and mirror geometry must match TrafficWorld.swift.
 constant float kTrafficCamH = 1.15;
@@ -360,7 +375,7 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
     // Traffic: the rear-view mirror shows the street behind us. It hangs inside the car,
     // so it stays put on screen; the composite picks this patch up as the mirror's glass.
     float2 gScreen = float2(in.uv.x * aspect, in.uv.y);
-    bool inMirror = kind > 5.5 && mirrorHousing(gScreen, aspect) < 0.006;
+    bool inMirror = kind > 5.5 && kind < 6.5 && mirrorHousing(gScreen, aspect) < 0.006;
     float3 col;
     if (inMirror) {
         float4 M = trafficMirror(aspect);
@@ -377,8 +392,10 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
         col = landingBackground(g, t, U.e);
     } else if (kind < 5.5) {
         col = airportBackground(g, t, U.e);
-    } else {
+    } else if (kind < 6.5) {
         col = trafficStreet(g, aspect * U.e.x, U.e.y, kTrafficFocal, U.e.z, U.d.w * 100.0, U.e.w, 1.0, 2.0 / U.b.y);
+    } else {
+        col = christmasBackground(g, t, U.e);
     }
 
     // neon tubes, panels and reflection streaks, out of focus at three radii
@@ -402,7 +419,10 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
             float cover = saturate(shapesSharp.sample(s, in.uv).a);
             col = mix(col, float3(0.002, 0.003, 0.005), cover);
         }
-        if (kind > 4.5) {
+        if (kind > 6.5) {
+            // Christmas: tenements, lantern posts and the tree hide the sky and the snow behind them
+            col *= 1.0 - saturate(mix(shapesSharp.sample(s, in.uv).a, softA.a, 0.5));
+        } else if (kind > 4.5) {
             // the airframes / car bodies (alpha of the opaque shapes) hide what is behind them
             col *= 1.0 - saturate(kind > 5.5 ? softA.a : shapesSharp.sample(s, in.uv).a);
         }
@@ -410,7 +430,7 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
     }
     // the sign hangs just behind the glass: it drifts with the bokeh layer
     float2 gs = float2(in.uv.x * aspect, in.uv.y) - U.f.zw;
-    if (kind > 5.5) {
+    if (kind > 5.5 && kind < 6.5) {
         // Traffic: the clock is a display in the rear-view mirror (right half), no parallax
         if (inMirror) col += neonClock(gScreen, U, clock0, clock1, clock2, clock3, s) * 0.8;
     } else {
@@ -440,7 +460,7 @@ vertex BokehVOut bokehVertex(uint vid [[vertex_id]],
     BokehInstance b = inst[iid];
     float aspect = U.a.x;
     float2 corner = kQuad[vid] * 1.15;
-    bool traffic = U.m.x > 5.5;
+    bool traffic = U.m.x > 5.5 && U.m.x < 6.5;
     bool inMirror = traffic && b.b.w >= 10.0;               // the mirror hangs in the car: no parallax
     float2 g = b.a.xy + (inMirror ? float2(0.0) : U.f.zw) + corner * b.a.z;   // parallax: lights
     BokehVOut o;
@@ -511,7 +531,7 @@ vertex ShapeVOut shapeVertex(uint vid [[vertex_id]],
     ShapeInstance sh = inst[iid];
     float aspect = U.a.x;
     // drifts with the bokeh layer (Traffic's mirror shapes hang in the car: they don't)
-    float2 off = (U.m.x > 5.5 && sh.d.w > 1.5) ? float2(0.0) : U.f.zw;
+    float2 off = (U.m.x > 5.5 && U.m.x < 6.5 && sh.d.w > 1.5) ? float2(0.0) : U.f.zw;
     float2 pos, uv;
     if (sh.d.x > 0.5 && sh.d.x < 1.5) {        // tube: a capsule around p0→p1
         float2 p0 = sh.a.xy, p1 = sh.a.zw;
@@ -577,13 +597,71 @@ float4 facadeColor(ShapeVOut in, float t) {
     return float4(e, 1.0);
 }
 
+float3 tenementWall(float i) {   // must match ChristmasWorld.wallColor
+    if (i < 0.5) return float3(1.2, 0.95, 0.7);
+    if (i < 1.5) return float3(1.1, 0.8, 0.75);
+    if (i < 2.5) return float3(0.85, 0.9, 1.0);
+    if (i < 3.5) return float3(1.15, 1.05, 0.8);
+    return float3(0.95, 0.95, 0.95);
+}
+
+// An old town tenement round the Christmas square: plaster lit warm by the lanterns below and
+// fading upwards, four floors of tall windows (about half lit, warm, each switching on and off
+// over its own evening) with snow on the sills, a shop front with glazing bars on the ground floor.
+// color = (seed, share of lit windows, wall tone, brightness), info = (6, width m, height m, shop).
+float4 tenementColor(ShapeVOut in, float t) {
+    float seed = in.color.x, pLit = in.color.y, tone = in.color.z, bright = in.color.w;
+    float W = in.info.y, Hm = in.info.z, shop = in.info.w;
+    float x = in.uv.x * W, h = (1.0 - in.uv.y) * Hm;
+    float lift = mix(1.0, 0.3, saturate(h / 14.0));
+    float plaster = 0.85 + 0.3 * vnoise(float2(x * 0.6 + seed, h * 0.5));
+    float3 col = tenementWall(tone) * bright * 0.042 * lift * plaster + float3(0.008, 0.008, 0.011);
+
+    // windows: floors from 4.2 m every 3.1 m, 1.9 m tall; about one every 2.4 m, 1.1 m wide
+    float n = max(2.0, floor(W / 2.4));
+    float cw = W / n;
+    float ci = floor(x / cw);
+    float fx = x - ci * cw - 0.3 * cw;
+    float fl = floor((h - 4.2) / 3.1);
+    float fy = h - 4.2 - fl * 3.1;
+    bool storey = h > 4.2 && 4.2 + fl * 3.1 + 2.0 < Hm;
+    float wx = smoothstep(0.0, 0.08, fx) * (1.0 - smoothstep(1.02, 1.1, fx));
+    float wy = smoothstep(0.0, 0.08, fy) * (1.0 - smoothstep(1.82, 1.9, fy));
+    if (storey) {
+        float2 id = float2(ci, fl);
+        float period = 90.0 + 240.0 * hash12(id + seed * 0.37);
+        float epoch = floor((t + period * hash12(id * 1.9 + seed)) / period);
+        float lit = step(hash12(float2(id.x * 3.1 + seed * 7.0 + epoch * 13.7, id.y * 1.3 + seed)), pLit);
+        float lv = hash12(id * 0.7 + seed * 5.0);
+        float3 on = lv < 0.55 ? float3(1.0, 0.62, 0.34) * 0.06 : (lv < 0.86 ? float3(1.0, 0.72, 0.44) * 0.13 : float3(1.0, 0.80, 0.55) * 0.24);
+        col = mix(col, mix(float3(0.020, 0.017, 0.016), on, lit), wx * wy);
+        // snow on the sill
+        float sx = smoothstep(-0.12, -0.08, fx) * (1.0 - smoothstep(1.18, 1.22, fx));
+        float sill = sx * (1.0 - smoothstep(0.08, 0.12, fy));
+        col = mix(col, float3(0.08, 0.075, 0.085), saturate(sill) * 0.8);
+    }
+
+    // the shop front
+    if (shop > 0.5 && h > 0.4 && h < 3.2 && x > 1.0 && x < W - 1.0) {
+        float3 warm = hash12(float2(seed, 3.3)) < 0.5 ? float3(1.0, 0.72, 0.42) : float3(1.0, 0.80, 0.55);
+        float level = 0.12 + 0.12 * hash12(float2(seed * 1.3, 7.7));
+        float bars = max(3.0, floor((W - 2.0) / 1.8));
+        float bx = fract((x - 1.0) / (W - 2.0) * bars);
+        float bw = 0.12 / ((W - 2.0) / bars);
+        float glass = smoothstep(0.0, bw, bx) * (1.0 - smoothstep(1.0 - bw, 1.0, bx)) * smoothstep(0.95, 1.05, h);
+        col = mix(float3(0.02, 0.016, 0.014), warm * level * (0.8 + 0.3 * (h - 1.0) / 2.2), glass);
+    }
+    return float4(col, 1.0);
+}
+
 fragment float4 shapeFragment(ShapeVOut in [[stage_in]], constant Uniforms& U [[buffer(0)]]) {
     float kind = in.info.x;
     float pattern = in.info.z;
     float t = U.a.y;
     if (kind > 2.5 && kind < 3.5) return facadeColor(in, t);
+    if (kind > 5.5 && kind < 6.5) return tenementColor(in, t);
     if (kind > 4.5) {                          // solid: an airframe, a car body, opaque
-        if (U.m.x > 5.5) {                     // Traffic: the mirror's cars stay in the mirror, the rest outside it
+        if (U.m.x > 5.5 && U.m.x < 6.5) {      // Traffic: the mirror's cars stay in the mirror, the rest outside it
             if (in.info.w > 1.5 ? mirrorGlass(in.g, U.a.x) > 0.004 : mirrorHousing(in.g, U.a.x) < 0.0) discard_fragment();
         }
         return float4(in.color.rgb * in.color.a, 1.0);
@@ -883,6 +961,42 @@ fragment float4 paneFragment(FSOut in [[stage_in]], constant Uniforms& U [[buffe
     return float4(fbm(g * 4.0 + 11.0, 5), vnoise(g * 55.0), vnoise(g * 55.0 + 5.2), 1.0);
 }
 
+// Snow falling between the window and the square, in five layers of depth: tiny, slow flakes far
+// off, big soft out-of-focus ones drifting right past the glass. Each flake sits in a cell of a
+// grid that falls; every column of cells has its own speed, every flake its own sway, and slow gusts
+// push the whole snowfall sideways (the near layers further, the far ones hardly at all).
+float snowfall(float2 g, float t, float heavy) {
+    const float cells[5]   = { 0.016, 0.024, 0.036, 0.070, 0.17 };
+    const float speeds[5]  = { 0.035, 0.055, 0.085, 0.14, 0.25 };     // screen heights per second
+    const float radii[5]   = { 0.0011, 0.0018, 0.0032, 0.007, 0.028 };
+    const float alphas[5]  = { 0.55, 0.6, 0.6, 0.42, 0.22 };
+    const float present[5] = { 0.9, 0.9, 0.85, 0.7, 0.6 };
+    float gust = 0.05 * sin(t * 0.11) + 0.03 * sin(t * 0.27 + 1.0) + 0.015 * sin(t * 0.61 + 2.0);
+    float total = 0.0;
+    for (int L = 0; L < 5; L++) {
+        float fl = float(L);
+        float cs = cells[L];
+        float2 p = g;
+        p.x -= gust * (0.2 + 0.4 * fl);                                // nearer layers swing further
+        float column = floor(p.x / cs);
+        float3 ch = hash32(float2(column, 31.0 + fl * 7.0));
+        p.y -= t * speeds[L] * (0.65 + 0.7 * ch.x) + ch.y * 10.0;      // each column falls at its own pace
+        float2 id = floor(p / cs);
+        float3 h = hash32(id + fl * 17.3);
+        if (h.z > present[L] * mix(0.95, 1.0, heavy)) continue;
+        float r = radii[L] * mix(0.6, 1.4, h.y);
+        float2 c = (id + 0.25 + 0.5 * h.xy) * cs;
+        c.x += sin(t * (0.5 + 1.2 * h.z) + h.x * 6.283) * cs * 0.15;    // its own lazy sway
+        float d = length(p - c) / r;
+        float m;
+        if (L == 4)      m = (1.0 - smoothstep(0.85, 1.05, d)) * (0.75 + 0.35 * smoothstep(0.5, 1.0, d));   // a bokeh disc
+        else if (L == 3) m = exp(-d * d * 0.9);                                                               // slightly soft
+        else             m = exp(-d * d * 1.6);
+        total += m * alphas[L] * mix(0.7, 1.2, h.x);
+    }
+    return saturate(total);
+}
+
 fragment float4 compositeFragment(FSOut in [[stage_in]],
                                   constant Uniforms& U [[buffer(0)]],
                                   texture2d<float> scene [[texture(0)]],
@@ -919,6 +1033,7 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
     float smudge = pane.r;
     float fog = saturate(fw.r * U.d.z * (0.78 + 0.35 * smudge));
 
+    bool snow = U.m.x > 6.5;
     float2 film = (pane.gb - 0.5) * 0.005 * wet * toUV;
     float3 clearCol = scene.sample(s, uv + film).rgb * (1.0 - 0.15 * wet);
 
@@ -928,7 +1043,13 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
     // Streaks are lit by what is behind them; bright neon is compressed so the
     // light rain stays light in front of Tokyo's signs too.
     float3 rainLight = blurCol / (1.0 + lum * 1.5);
-    clearCol += rainCurtain(float2(uv.x * aspect, uv.y), t, U.h.z) * rainLight * mix(1.1, 2.6, U.h.z);
+    if (snow) {
+        // flakes lit by the city glow and by whatever shines behind them
+        float snowA = snowfall(float2(uv.x * aspect, uv.y), t, U.h.z);
+        clearCol = mix(clearCol, float3(0.045, 0.05, 0.068) + blurCol * 1.6, snowA);
+    } else {
+        clearCol += rainCurtain(float2(uv.x * aspect, uv.y), t, U.h.z) * rainLight * mix(1.1, 2.6, U.h.z);
+    }
     float3 fogCol = blurCol * 0.8 + lum * 0.12 + float3(0.008, 0.010, 0.013); // milky scatter
     float3 glass = mix(clearCol, fogCol, fog);
 
@@ -951,7 +1072,7 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
     dropCol += lower * blurCol * 0.7;                                // back-light gathered at the lower edge
 
     float3 col = mix(glass, dropCol, dropMask);
-    if (U.m.x > 5.5) col = trafficInterior(col, uv, aspect, t, scene, blurT, s);
+    if (U.m.x > 5.5 && U.m.x < 6.5) col = trafficInterior(col, uv, aspect, t, scene, blurT, s);
 
     // ── camera
     col = aces(col * 1.1);

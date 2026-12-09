@@ -2,7 +2,7 @@
 
 *A rainy night, seen through a fogged-up window.*
 
-Rain is a native macOS screen saver. Drops run down a misted window pane while the night behind it, a street, a river, a neon-soaked corner of Tokyo, a forest of skyscrapers, a runway where jets come in to land, a floodlit airport apron or a traffic jam seen from the driver's seat, is a blur of headlights, lamps, windows and neon. It runs in real time in Metal. Nothing is pre-rendered and no video is looped, so it never shows the same thing twice.
+Rain is a native macOS screen saver. Drops run down a misted window pane while the night behind it, a street, a river, a neon-soaked corner of Tokyo, a forest of skyscrapers, a runway where jets come in to land, a floodlit airport apron, a traffic jam seen from the driver's seat or a snowy old town square with a big Christmas tree, is a blur of headlights, lamps, windows and neon. It runs in real time in Metal. Nothing is pre-rendered and no video is looped, so it never shows the same thing twice.
 
 ### Do you want the Windows version?
 Go to wards999 repository - https://github.com/wards999/rain-windows
@@ -11,9 +11,9 @@ https://github.com/user-attachments/assets/1ae42c4f-cede-4613-9cfa-1e23ab27f5ca
 
 https://github.com/user-attachments/assets/eb79b99e-a0ff-4397-a4ec-4d112a5f673c
 
-## Seven nights to choose from
+## Eight nights to choose from
 
-Pick a scene in **Options…**. The glass, the drops, the condensation, the rain falling outside and the neon clock are the same in all of them. Only the world behind the pane changes. Scene names are translated into your language, apart from Tokyo, which is Tokyo everywhere.
+Pick a scene in **Options…**. The glass, the drops, the condensation, the rain falling outside and the neon clock are the same in all of them (in Christmas Tree, it snows instead). Only the world behind the pane changes. Scene names are translated into your language, apart from Tokyo, which is Tokyo everywhere.
 
 ### Street.
 A city street at night.
@@ -73,6 +73,7 @@ The view from an upper floor of the terminal, out across a wet, floodlit apron.
 - Floodlight masts, in warm sodium, cool LED or a mix of both, throw pools of light on the wet concrete and long, shimmering reflections.
 - Tugs, baggage trains and service vans crawl about with rotating amber beacons. Every so often a jet taxis past further out, its taxi light blazing.
 - Beyond the taxiway, jets take off and land on the runway every half a minute or so. Further away are the control tower with its glowing cab, hangars, some with their doors open, and the lights of the town.
+- The airframes are solid, so they hide whatever lights are behind them. Each run picks a new viewpoint, new aircraft and liveries, a new layout of masts and vehicles and new clouds.
 
 ### Traffic.
 Stuck in a jam on a three-lane street, looking out through your own windscreen.
@@ -80,7 +81,16 @@ Stuck in a jam on a three-lane street, looking out through your own windscreen.
 - Queues of cars stand ahead in all three lanes, brake lights glowing and smeared red across the wet asphalt. Each car hides whatever is behind it, and the lane markings run off between them.
 - The queues creep forward in waves, stopping and starting. Sometimes the left lane moves faster, sometimes the right, sometimes yours. Now and then someone signals a lane change. Beyond the median, the oncoming traffic's headlights drift past.
 - Inside the car, the top of the steering wheel sits at the bottom left, and the rear-view mirror shows the street behind you: the queues' headlights, the street lamps and the cars that have just passed, all moving as you move.
-- The airframes are solid, so they hide whatever lights are behind them. Each run picks a new viewpoint, new aircraft and liveries, a new layout of masts and vehicles and new clouds.
+
+### Christmas Tree.
+A snowy night in an old town market square, seen from a first-floor window across it.
+
+- A tall Christmas tree stands in the middle of the square, hung with about 400 coloured bulbs, with a star on top. Now and then a single bulb on the tree or on a garland glints, flashes or flickers like a loose contact.
+- Tenements line the square, with snow on their roofs and sills. Their windows switch on and off through the evening, and the shop fronts on the ground floor glow warm.
+- Old lanterns on posts throw pools of light on the snow, with garlands of bulbs strung between them.
+- The camera is turned a little to one side, so the rows of houses recede at an angle.
+- Instead of rain, snow falls outside the window, in five layers of depth: tiny, slow flakes far away and big, soft ones drifting right past the glass, all lit by the lights behind them. The flakes fall at different speeds and gusts of wind push them sideways. Wet snow melts on the pane and runs down as drops.
+- Each run builds a new square: new houses, a new tree and new garlands.
 
 ## What you'll see
 
@@ -96,15 +106,17 @@ Stuck in a jam on a three-lane street, looking out through your own windscreen.
 
 **An optional neon clock.** A cyan neon sign hangs just behind the glass in the top-right corner of every scene. It shows the time in your system's format, 12- or 24-hour, with your language's digits. Because it sits behind the pane, it fogs over, refracts upside-down in passing drops and drifts with the parallax like the rest of the scene. Every so often it stutters through a burst of quick dropouts, like a real tube with a tired transformer. On a 12-hour clock, AM and PM are stacked beside the digits. The current one is lit and the other is a switched-off tube that is barely visible. The clock is off by default.
 
-**Rain outside, too.** In every scene you can see the rain itself falling between the window and the lights, as fine streaks lit only by what is behind them. Turn on **Heavy rain** in Options for a downpour: a much denser curtain outside, about twice as many drops landing on the glass and twice as many rings on the river. It is off by default.
+**Rain outside, too.** In every scene you can see the rain itself falling between the window and the lights, as fine streaks lit only by what is behind them. Turn on **Heavy rain** in Options for a downpour: a much denser curtain outside, about twice as many drops landing on the glass and twice as many rings on the river. In Christmas Tree it brings a heavier snowfall. It is off by default.
 
-**A different night every time.** Each run builds its scene anew: a different street, a different arrangement of boats and lights on the river, a different side of a Tokyo street, a different skyline, a different airfield, a different apron.
+**A different night every time.** Each run builds its scene anew: a different street, a different arrangement of boats and lights on the river, a different side of a Tokyo street, a different skyline, a different airfield, a different apron, a different snowy square.
 
 **Easy on the battery.** With **Save energy on battery** (on by default), Rain switches to 30 frames per second and renders at 75 % of the display's resolution whenever the Mac runs on battery or in Low Power Mode. That roughly halves the GPU work, and the slow-moving rain looks almost the same. On power it runs at full quality.
 
 **Runs well on older Macs too.** On Intel's integrated graphics (UHD, Iris), Rain always runs in its energy-saving mode: 30 frames per second, 65 % of the display's resolution and fewer drops on the glass. On any Mac, if the GPU can't keep up, Rain lowers the resolution step by step (down to half) and raises it again once there is room, so it stays smooth instead of stuttering. A Mac with headroom never drops below full resolution.
 
 **Made for several displays.** Every display gets its own live screen saver. All displays started together share one randomly built scene, so a multi-monitor setup shows the same night on every display. Turn on **Different view on each display** in Options and each display builds its own random take on the scene instead. The rain on each pane is its own, because identical drops side by side would look fake.
+
+What's new in each version: see [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -116,7 +128,7 @@ Stuck in a jam on a three-lane street, looking out through your own windscreen.
 1. Open `rain.xcodeproj` in Xcode and build (⌘B).
 2. **Product → Show Build Folder in Finder**, then double-click `Rain.saver`.
 3. Choose **Rain** in **System Settings → Screen Saver**.
-4. Optionally, click **Options…** to pick a **Scene** (Street, River, Tokyo, Skyscrapers, Landing, Airport or Traffic) and turn on **Different view on each display**, **Heavy rain**, **Show clock**, **Still camera** (no slow camera drift) or **Save energy on battery**. The options are translated into every language macOS supports. The top of the sheet shows the version and a link to this page. On recent macOS versions, if you leave the Screen Saver page and come back, **Options** may show nothing. This is a System Settings bug that affects other screen savers too: quit System Settings (⌘Q) and open it again.
+4. Optionally, click **Options…** to pick a **Scene** (Street, River, Tokyo, Skyscrapers, Landing, Airport, Traffic or Christmas Tree) and turn on **Different view on each display**, **Heavy rain**, **Show clock**, **Still camera** (no slow camera drift) or **Save energy on battery**. The options are translated into every language macOS supports. The top of the sheet shows the version and a link to this page. On recent macOS versions, if you leave the Screen Saver page and come back, **Options** may show nothing. This is a System Settings bug that affects other screen savers too: quit System Settings (⌘Q) and open it again.
 
 When reinstalling a new build, first remove the old one (right-click it in System Settings → Delete), quit System Settings, and quit the `legacyScreenSaver` process if it's still running. macOS aggressively caches screen savers.
 
@@ -137,7 +149,7 @@ Differences from an Xcode build:
 
 ## Your own street
 
-By default, the Street scene is generated procedurally. To use your own photo, drop one or more images named `background*.jpg`, `.heic` or `.png` into the `rain/` folder (for example `background-tokyo.jpg`, `background-2.heic`) and rebuild. Rain picks one at random each time it starts, the same one on every display, and procedural bokeh lights are layered on top. Dark, slightly blurred night shots work best. River, Tokyo, Skyscrapers, Landing, Airport and Traffic are always procedural.
+By default, the Street scene is generated procedurally. To use your own photo, drop one or more images named `background*.jpg`, `.heic` or `.png` into the `rain/` folder (for example `background-tokyo.jpg`, `background-2.heic`) and rebuild. Rain picks one at random each time it starts, the same one on every display, and procedural bokeh lights are layered on top. Dark, slightly blurred night shots work best. River, Tokyo, Skyscrapers, Landing, Airport, Traffic and Christmas Tree are always procedural.
 
 ## How it works
 
@@ -145,18 +157,18 @@ Every frame goes through these GPU passes:
 
 | Pass | What it does |
 | --- | --- |
-| Shapes | River, Tokyo, Skyscrapers, Landing, Airport and Traffic: neon tubes, glowing panels, airframes, car bodies, water streaks and building facades are drawn into their own layer, then blurred at three radii (sharp, soft and a wide haze). Facades, parked jets and the cars ahead in a jam are opaque and drawn far to near, so nearer ones hide the ones behind (building windows are worked out in the shader); glows and reflections are added on top |
+| Shapes | River, Tokyo, Skyscrapers, Landing, Airport, Traffic and Christmas Tree: neon tubes, glowing panels, airframes, car bodies, water streaks, building facades, tenements and the tree are drawn into their own layer, then blurred at three radii (sharp, soft and a wide haze). Facades, tenements, the tree, parked jets and the cars ahead in a jam are opaque and drawn far to near, so nearer ones hide the ones behind (building windows are worked out in the shader); glows and reflections are added on top |
 | Scene | The world behind the glass (photo or procedural), the blurred shape layers, a few hundred instanced bokeh discs and the neon clock, in HDR. Rain rings on the river are worked out on the water plane, so perspective flattens them on its own |
 | Blur | A heavy Gaussian blur of the scene, which is what you see through the fog |
 | Water | Every drop is drawn into one combined height map, so touching drops merge smoothly |
 | Condensation | A persistent fog and wetness map: water wipes it away, then it slowly re-forms |
-| Composite | Refraction through each drop, fogged glass, micro-beads, rain falling in front of the lights, filmic tone mapping, vignette and grain |
+| Composite | Refraction through each drop, fogged glass, micro-beads, rain (or snow) falling in front of the lights, filmic tone mapping, vignette and grain |
 
 Each layer is sampled with its own parallax offset, so a single camera drift moves the background, the lights and the glass by different amounts.
 
 The neon clock is rasterised with Core Text only when the displayed time changes. It is then blurred once into four glow layers, from the white-hot tube core to a wide haze, and the scene shader just adds them up.
 
-Drop physics (sticking, sliding, merging, shedding, evaporation), traffic, boats, sign behaviour, aviation lights, aircraft and apron traffic and the neon flicker run on the CPU. Each scene is a small "world" that hands the renderer its lights and shapes every frame.
+Drop physics (sticking, sliding, merging, shedding, evaporation), traffic, boats, sign behaviour, aviation lights, aircraft and apron traffic, twinkling Christmas lights and the neon flicker run on the CPU. Each scene is a small "world" that hands the renderer its lights and shapes every frame.
 
 | File | Contents |
 | --- | --- |
@@ -171,6 +183,7 @@ Drop physics (sticking, sliding, merging, shedding, evaporation), traffic, boats
 | `LandingWorld.swift` | Landing |
 | `AirportWorld.swift` | Airport |
 | `TrafficWorld.swift` | Traffic: the lanes' stop-and-go, and the view in the rear-view mirror |
+| `ChristmasWorld.swift` | Christmas Tree: the square, the tree, the lanterns and garlands, and the twinkling bulbs |
 | `NeonClock.swift` | The neon clock sign and its flicker |
 | `PowerState.swift` | Battery, Low Power Mode and weak-GPU detection for energy saving |
 | `RainOptions.swift` | Settings, the Options sheet and its translations |

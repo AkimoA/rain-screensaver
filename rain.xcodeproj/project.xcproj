@@ -43,7 +43,7 @@
         "INFOPLIST_KEY_NSPrincipalClass": "RainView",
         "INSTALL_PATH": "$(HOME)/Library/Screen Savers",
         "MACOSX_DEPLOYMENT_TARGET": "14.0",
-        "MARKETING_VERSION": "1.9",
+        "MARKETING_VERSION": "2.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.mariuszostrowski.Rain.screensaver",
         "PRODUCT_NAME": "Rain",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",

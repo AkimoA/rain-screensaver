@@ -1,0 +1,18 @@
+# Changelog
+
+## 2.0
+
+### New scene: Christmas Tree
+- An old town market square on a snowy night, seen from a first-floor window across the square.
+- A tall Christmas tree with about 400 coloured bulbs and a star on top.
+- Tenements all round the square, with snow on the roofs and sills, warm windows that switch on and off through the evening, and lit shop fronts.
+- Old lanterns on posts, with garlands of bulbs strung between them and pools of light on the snow.
+- Now and then, single bulbs on the tree and the garlands glint, flash or flicker like a loose contact.
+- Snow falls outside the window in five layers of depth, from tiny, slow flakes far away to big, soft flakes drifting right past the glass, lit by the lights behind them. The flakes fall at different speeds, each sways in its own way, and slow gusts of wind push the snowfall sideways.
+- Wet snow melts on the pane and runs down as drops.
+- With "Heavy rain" turned on, the snow falls more heavily.
+- The scene name is translated into every language macOS supports.
+
+### Under the hood
+- Scenes can now draw up to 1,024 out-of-focus lights.
+- The Traffic scene's car interior and rear-view mirror effects are now limited to Traffic.

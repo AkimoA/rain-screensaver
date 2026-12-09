@@ -13,7 +13,7 @@ import Foundation
 import simd
 
 enum RainScene: String, CaseIterable {
-    case street, river, tokyo, towers, landing, airport, traffic
+    case street, river, tokyo, towers, landing, airport, traffic, christmas
 
     /// Localised name; "Tokyo" is the same in every language.
     var title: String {
@@ -25,6 +25,7 @@ enum RainScene: String, CaseIterable {
         case .landing: return RainStrings.landing
         case .airport: return RainStrings.airport
         case .traffic: return RainStrings.traffic
+        case .christmas: return RainStrings.christmas
         }
     }
 
@@ -42,12 +43,13 @@ enum RainScene: String, CaseIterable {
         case .landing: return SIMD4(4, 0.30, 0.70, 0.30)
         case .airport: return SIMD4(5, 0.80, 0.25, 0.05)
         case .traffic: return SIMD4(6, 0.25, 0.70, 0.30)
+        case .christmas: return SIMD4(7, 0.45, 0.55, 0.15)
         }
     }
 }
 
 /// Layout must match `ShapeInstance` in Shaders.metal.
-/// Kinds: 0 panel, 1 tube, 2 water streak, 3 facade, 4 glare, 5 solid (opaque, Airport).
+/// Kinds: 0 panel, 1 tube, 2 water streak, 3 facade, 4 glare, 5 solid (opaque, Airport), 6 tenement (Christmas).
 struct GPUShape {
     var a: SIMD4<Float> // p0.xy, p1.xy (glass units)
     var b: SIMD4<Float> // p2.xy, p3.xy
@@ -94,6 +96,7 @@ extension BokehField: SceneWorld {
 /// (and, with the neon clock on, keeping its corner free of street lights).
 final class SceneEmitter {
     static let maxLights = 512
+    private let maxLights: Int
     static let maxShapes = 8192
 
     private(set) var lights: [GPUBokeh] = []
@@ -101,8 +104,9 @@ final class SceneEmitter {
     var aspect: Float = 16.0 / 9.0
     var keepClockCornerClear = false
 
-    init() {
-        lights.reserveCapacity(Self.maxLights)
+    init(maxLights: Int = SceneEmitter.maxLights) {
+        self.maxLights = maxLights
+        lights.reserveCapacity(maxLights)
         shapes.reserveCapacity(Self.maxShapes)
     }
 
@@ -112,7 +116,7 @@ final class SceneEmitter {
     }
 
     func light(_ x: Float, _ y: Float, _ r: Float, _ intensity: Float, _ color: SIMD3<Float>, _ seed: Float) {
-        guard intensity > 0.004, r > 0.001, lights.count < Self.maxLights else { return }
+        guard intensity > 0.004, r > 0.001, lights.count < maxLights else { return }
         guard x > -r, x < aspect + r, y > -r, y < 1 + r else { return }
         if keepClockCornerClear && x > aspect - 0.62 && y < 0.33 { return }
         lights.append(GPUBokeh(a: SIMD4(x, y, r, intensity), b: SIMD4(color.x, color.y, color.z, seed)))
