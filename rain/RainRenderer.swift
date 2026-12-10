@@ -48,7 +48,7 @@ private enum RendererError: Error { case missingFunction(String) }
 final class RainRenderer {
 
     private static let maxDrops = 4096
-    private static let maxLights = TrafficWorld.maxLights
+    private static let maxLights = max(TrafficWorld.maxLights, ChristmasWorld.maxLights)
     private static let maxShapes = SceneEmitter.maxShapes
     private static let framesInFlight = 3
     private static let windscreenIncline: Float = 0.6
@@ -123,7 +123,12 @@ final class RainRenderer {
     /// Heavier rain: more drops landing on the glass, a denser curtain of rain
     /// outside and more rings on the river (off by default, see RainOptions).
     var heavyRain = false {
-        didSet { simulation.rainIntensity = heavyRain ? 2.0 : 1.0 }
+        didSet { simulation.rainIntensity = rainIntensity }
+    }
+
+    /// Drops arriving on the pane. Christmas: wet snow melting on the glass, a little less than rain.
+    private var rainIntensity: Float {
+        (heavyRain ? 2.0 : 1.0) * (scene == .christmas ? 0.8 : 1.0)
     }
 
     // Parallax: a slow, gentle camera drift. Nearer layers move further.
@@ -215,12 +220,14 @@ final class RainRenderer {
         case .landing: self.world = LandingWorld(seed: seed64 &* 2_654_435_761)
         case .airport: self.world = AirportWorld(seed: seed64 &* 2_654_435_761)
         case .traffic: self.world = TrafficWorld(seed: seed64 &* 2_654_435_761)
+        case .christmas: self.world = ChristmasWorld(seed: seed64 &* 2_654_435_761)
         }
         self.seed = Float(seed64 % 1000) / 1000.0
         var phaseRNG = RandomGenerator(seed: seed64 &* 0x9E37_79B9)
         self.cameraPhase = SIMD4(phaseRNG.range(0, 6.283), phaseRNG.range(0, 6.283),
                                  phaseRNG.range(0, 6.283), phaseRNG.range(0, 6.283))
         if scene == .traffic { simulation.incline = Self.windscreenIncline }   // a raked windscreen
+        simulation.rainIntensity = rainIntensity                                   // Christmas: wet snow, fewer drops
     }
 
     deinit {

@@ -288,7 +288,7 @@ final class DropSimulation {
 
     private func reseed() {
         drops.removeAll(keepingCapacity: true)
-        let count = Int(420 * detail * aspect / 1.6)
+        let count = Int(420 * detail * aspect / 1.6 * min(rainIntensity, 1))
         for _ in 0..<count {
             var r = randomRadius()
             if r > slideRadius { r = rng.range(0.004, slideRadius) }
