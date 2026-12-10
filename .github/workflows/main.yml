@@ -17,7 +17,7 @@ jobs:
           codesign --verify --deep --strict build/Rain.saver
           ditto -c -k --keepParent build/Rain.saver Rain.saver.zip
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/2.0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" Rain.saver.zip --generate-notes
