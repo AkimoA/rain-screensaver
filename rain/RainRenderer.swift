@@ -230,13 +230,6 @@ final class RainRenderer {
         simulation.rainIntensity = rainIntensity                                   // Christmas: wet snow, fewer drops
     }
 
-    deinit {
-        // A DispatchSemaphore must not be released below its initial value,
-        // so wait for frames still on the GPU before tearing down.
-        for _ in 0..<Self.framesInFlight { _ = inFlight.wait(timeout: .now() + .seconds(1)) }
-        for _ in 0..<Self.framesInFlight { inFlight.signal() }
-    }
-
     // MARK: - Frame
 
     func render(dt: Float) {

@@ -1,0 +1,14 @@
+name: build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: ./build.sh
+      - name: Verify code signature
+        run: codesign --verify --deep --strict build/Rain.saver
