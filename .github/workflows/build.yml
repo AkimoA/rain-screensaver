@@ -13,7 +13,7 @@ jobs:
       - name: Verify code signature
         run: codesign --verify --deep --strict build/Rain.saver
       - name: Upload Rain.saver
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Rain.saver
           path: build/Rain.saver
