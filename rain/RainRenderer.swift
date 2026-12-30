@@ -186,9 +186,11 @@ final class RainRenderer {
             sbs.append(sb)
         }
 
-        // own photos replace the procedural street only
+        // Custom photos replace the procedural Street or Tokyo backdrop only.
         let seed64 = worldSeed ?? (UInt64(Date().timeIntervalSinceReferenceDate * 1000) | 1)
-        let loaded = scene == .street ? Self.loadPhoto(device: device, bundle: bundle, seed: seed64) : nil
+        let loaded = scene == .street || scene == .tokyo
+            ? Self.loadPhoto(device: device, bundle: bundle, seed: seed64)
+            : nil
         guard let photoTexture = loaded ?? Self.placeholderTexture(device: device),
               let blankTexture = Self.placeholderTexture(device: device) else { return nil }
 

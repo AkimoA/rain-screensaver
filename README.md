@@ -38,7 +38,7 @@ A narrow street packed with neon, seen from a first-floor window.
 
 ![Tokyo](https://github.com/mariuszostrowski/rain/blob/main/screenshots/tokyo.jpg)
 
-The camera is turned towards one side of the street, left or right at random.
+The camera is turned towards one side of the street, left or right at random. You can replace the dark city backdrop with your own photo; the signs, traffic and lights remain procedural and are layered over it (see below).
 - The signs come in every shape: framed boards, rings, arrows, waves, lettered banners, LED screens, vertical blade signs with columns of glyphs, lit shop fronts and a neon gate over the street with chasing bulbs.
 - Each sign has its own temperament. It may be steady, blinking, slowly pulsing, flickering in bursts or dead.
 - The wet road mirrors it all, while taxis and cars pass through and the traffic lights change.
@@ -151,9 +151,9 @@ Differences from an Xcode build:
 - The Command Line Tools have no Metal compiler, so `Shaders.metal` ships as source and is compiled the first time the screen saver starts (once per process). This adds a moment to that first start.
 - The bundle is ad-hoc signed, which is fine on your own Mac. If macOS refuses to open it, right-click `Rain.saver` in Finder and choose **Open** once.
 
-## Your own street
+## Your own Street or Tokyo background
 
-By default, the Street scene is generated procedurally. To use your own photo, drop one or more images named `background*.jpg`, `.heic` or `.png` into the `rain/` folder (for example `background-tokyo.jpg`, `background-2.heic`) and rebuild. Rain picks one at random each time it starts, the same one on every display, and procedural bokeh lights are layered on top. Dark, slightly blurred night shots work best. River, Tokyo, Skyscrapers, Landing, Airport, Traffic and Christmas Tree are always procedural.
+By default, the Street and Tokyo backdrops are generated procedurally. To use your own photo, drop one or more images named `background*.jpg`, `.jpeg`, `.heic` or `.png` into the `rain/` folder (for example `background-tokyo.jpg`, `background-2.heic`) and rebuild. Rain picks one at random each time it starts, the same one on every display. In Street, procedural bokeh lights are layered on top; in Tokyo, the generated signs, traffic and lights remain over the photo. Dark, slightly blurred night shots work best. River, Skyscrapers, Landing, Airport, Traffic and Christmas Tree remain fully procedural.
 
 ## How it works
 

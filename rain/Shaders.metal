@@ -385,7 +385,7 @@ fragment float4 sceneFragment(FSOut in [[stage_in]],
     } else if (kind < 1.5) {
         col = riverBackground(g, t, U.e);
     } else if (kind < 2.5) {
-        col = tokyoBackground(g, U.e);
+        col = U.c.y > 0.5 ? photoSample(photo, s, uvS, aspect, U.c.x) * U.c.z : tokyoBackground(g, U.e);
     } else if (kind < 3.5) {
         col = towersBackground(g, t, U.e);
     } else if (kind < 4.5) {
