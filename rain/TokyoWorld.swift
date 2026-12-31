@@ -42,15 +42,6 @@ final class TokyoWorld: SceneWorld {
         var nextFlicker: Float = 5
     }
 
-    private struct Car {
-        var lane: Float, z: Float, speed: Float
-        var oncoming: Bool
-        var color: SIMD3<Float>
-        var taxi: Bool
-        var age: Float
-        var seed: Float
-    }
-
     private static let palette: [SIMD3<Float>] = [
         SIMD3(1.0, 0.10, 0.62), SIMD3(0.10, 0.90, 1.0), SIMD3(0.20, 0.38, 1.0), SIMD3(1.0, 0.22, 0.45),
         SIMD3(0.62, 0.25, 1.0), SIMD3(0.55, 1.0, 0.25), SIMD3(1.0, 0.62, 0.10), SIMD3(1.0, 0.05, 0.12),
@@ -58,7 +49,6 @@ final class TokyoWorld: SceneWorld {
     ]
     private static let white = SIMD3<Float>(1.0, 0.95, 1.0)
     private static let amber = SIMD3<Float>(1.0, 0.62, 0.10)
-    private static let lime = SIMD3<Float>(0.55, 1.0, 0.25)
 
     private var rng: RandomGenerator
     private let emitter = SceneEmitter()
@@ -66,11 +56,9 @@ final class TokyoWorld: SceneWorld {
     private var gateBulbs: [Highlight] = []
     private var lamps: [Highlight] = []
     private var signals: [(light: Highlight, reflection: SIMD2<Float>)] = []
-    private var cars: [Car] = []
     private var aspect: Float = 0
     private var elapsed: Double = 0                   // kept in Double: a Float clock stalls after days of running
     private var time: Float { Float(elapsed) }
-    private var nextCar: Float = 1
 
     // Camera: above the near pavement, turned towards the opposite facade
     private var yaw: Float = 0.33
@@ -269,7 +257,7 @@ final class TokyoWorld: SceneWorld {
     // MARK: - Build
 
     private func build() {
-        signs.removeAll(); gateBulbs.removeAll(); lamps.removeAll(); signals.removeAll(); cars.removeAll()
+        signs.removeAll(); gateBulbs.removeAll(); lamps.removeAll(); signals.removeAll()
 
         let turn = rng.range(16, 22) * .pi / 180
         yaw = rng.chance(0.5) ? turn : -turn
@@ -331,19 +319,6 @@ final class TokyoWorld: SceneWorld {
                                           color: .zero, seed: rng.unit()), SIMD2(r.x, r.y)))
             }
         }
-        for _ in 0..<Int(rng.range(2, 5)) { spawnCar(randomZ: true) }
-    }
-
-    // MARK: - Traffic
-
-    private func spawnCar(randomZ: Bool) {
-        let oncoming = rng.chance(0.5)
-        let speed = rng.range(7, 13)
-        let z: Float = randomZ ? rng.range(8, 100) : (oncoming ? 140 : 5)
-        cars.append(Car(lane: oncoming ? -1.6 : 1.6, z: z, speed: speed, oncoming: oncoming,
-                        color: oncoming ? SIMD3(1, 0.93, 0.82) : SIMD3(1, 0.04, 0.03),
-                        taxi: oncoming && rng.chance(0.5), age: randomZ ? 10 : 0, seed: rng.unit()))
-        if cars.count > 10 { cars.removeFirst() }
     }
 
     private var signalColor: SIMD3<Float> {
@@ -365,14 +340,6 @@ final class TokyoWorld: SceneWorld {
 
         for i in signs.indices { updateLevel(&signs[i], dt) }
 
-        nextCar -= dt
-        if nextCar <= 0 { spawnCar(randomZ: false); nextCar = rng.range(1.5, 5) }
-        for i in cars.indices {
-            cars[i].age += dt
-            cars[i].z += (cars[i].oncoming ? -1 : 1) * cars[i].speed * dt
-        }
-        cars.removeAll { $0.oncoming ? $0.z < 3 : $0.z > 150 }
-
         emitter.begin()
         for s in signs {
             for var shape in s.shapes {
@@ -392,22 +359,6 @@ final class TokyoWorld: SceneWorld {
         for (l, r) in signals {
             emitter.light(l.pos.x, l.pos.y, l.radius, l.intensity, sc, l.seed)
             emitter.light(r.x, r.y, l.radius, l.intensity * 0.15, sc, l.seed + 0.5)
-        }
-        for c in cars {
-            let fade = min(1, c.age * 1.2) * (1 - smoothStep(110, 145, c.z)) * smoothStep(3, 8, c.z)
-            for sgn: Float in [-1, 1] {
-                guard let p = project(SIMD3(c.lane + sgn * 0.75, 0.7, c.z)) else { continue }
-                let I = (c.oncoming ? 1.6 : 1.2) / (1 + p.z * 0.08) * fade
-                emitter.light(p.x, p.y, coc(p.z), I, c.color, c.seed + sgn * 0.1)
-                for (k, m) in [Float(0.3), 0.15, 0.07].enumerated() {
-                    if let r = project(SIMD3(c.lane + sgn * 0.75, -0.7 * (1 + Float(k) * 0.9), c.z)) {
-                        emitter.light(r.x, r.y, coc(r.z) * 0.9, I * m, c.color, c.seed + 0.3 + Float(k) * 0.1)
-                    }
-                }
-            }
-            if c.taxi, let p = project(SIMD3(c.lane, 1.7, c.z)) {
-                emitter.light(p.x, p.y, coc(p.z) * 0.6, 0.8 / (1 + p.z * 0.08) * fade, Self.lime, c.seed + 0.9)
-            }
         }
     }
 
